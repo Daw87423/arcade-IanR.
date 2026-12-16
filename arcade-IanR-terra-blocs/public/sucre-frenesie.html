@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sucré Frénésie</title>
+<script>if(!localStorage.getItem('arcade_token'))location.replace('index.html');</script>
+<style>
+  :root{--bg:#2b1240;--ink:#fff3f8;--dim:#c9a8de;--panel:#3a1a57;--accent:#ff6fae;--gold:#ffd166}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:radial-gradient(circle at 50% 0%,#4a1f6b,#2b1240 70%);color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif;
+    display:flex;flex-direction:column;align-items:center;min-height:100dvh;gap:10px;
+    overflow-x:hidden;-webkit-tap-highlight-color:transparent;user-select:none;padding:14px 10px 26px}
+  h1{font-size:clamp(20px,5.5vw,30px);letter-spacing:.1em;font-weight:800;color:#fff;
+    text-shadow:0 0 10px var(--accent),0 2px 0 #a5307a}
+  .hud{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-size:12px;color:var(--dim)}
+  .hud .cell{background:var(--panel);border:1px solid #5c2d82;border-radius:10px;padding:7px 12px;text-align:center}
+  .hud .cell b{display:block;color:#fff;font-size:15px;margin-top:1px}
+  .objBar{font-size:12px;color:var(--dim);text-align:center}
+  .objBar b{color:var(--gold)}
+  .wrap{position:relative}
+  canvas{display:block;border-radius:16px;background:#1c0d33;border:2px solid #5c2d82;box-shadow:0 20px 50px -25px #000;touch-action:none}
+  .levelRow{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:94vw}
+  .lvlBtn{width:36px;height:36px;border-radius:50%;background:var(--panel);border:2px solid #5c2d82;color:#fff;
+    font-weight:700;font-size:13px;cursor:pointer;box-shadow:none}
+  .lvlBtn.active{background:var(--accent);border-color:var(--accent)}
+  .lvlBtn.locked{opacity:.35;cursor:not-allowed}
+  button{font:inherit;font-weight:700;letter-spacing:.03em;color:#3a1a57;background:var(--gold);
+    border:none;border-radius:10px;padding:11px 20px;cursor:pointer;box-shadow:0 6px 14px -6px rgba(255,209,102,.6)}
+  button.alt{background:var(--accent);color:#fff;box-shadow:0 6px 14px -6px rgba(255,111,174,.6)}
+  .panel{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+    background:rgba(20,8,35,.85);border-radius:16px;z-index:5}
+  .panel.show{display:flex}
+  .panel .card{background:var(--panel);border:1px solid #6c3a92;border-radius:16px;padding:26px;text-align:center;max-width:320px}
+  .panel .big{font-size:20px;font-weight:800;margin-bottom:10px;color:#fff}
+  .panel p{font-size:13px;color:var(--dim);margin-bottom:16px;line-height:1.6}
+  #levelSelectScreen.hidden, #gameScreen.hidden{display:none}
+  .hint{font-size:11px;color:var(--dim);text-align:center;max-width:92vw}
+</style>
+</head>
+<body>
+  <h1>🍬 Sucré Frénésie</h1>
+
+  <div id="levelSelectScreen">
+    <p class="hint" style="margin-bottom:6px">Choisis un niveau. Termine son objectif pour débloquer le suivant.</p>
+    <div class="levelRow" id="levelRow"></div>
+  </div>
+
+  <div id="gameScreen" class="hidden">
+    <div class="hud">
+      <div class="cell">Niveau<b id="lvlv">1</b></div>
+      <div class="cell">Score<b id="scorev">0</b></div>
+      <div class="cell">Coups<b id="movesv">0</b></div>
+    </div>
+    <div class="objBar" id="objBar"></div>
+    <div class="wrap">
+      <canvas id="c" width="360" height="360"></canvas>
+      <div class="panel" id="winPanel"><div class="card">
+        <div class="big">Niveau réussi !</div>
+        <p id="winStats"></p>
+        <button id="nextBtn">Niveau suivant</button>
+      </div></div>
+      <div class="panel" id="losePanel"><div class="card">
+        <div class="big">Plus de coups…</div>
+        <p id="loseStats"></p>
+        <button class="alt" id="retryBtn">Réessayer</button>
+      </div></div>
+    </div>
+    <button class="alt" id="menuBtn" style="margin-top:10px">☰ Niveaux</button>
+    <div class="hint">Glisse un bonbon vers une case voisine pour l'échanger · aligne-en 3 ou plus</div>
+  </div>
+
+<script src="auth.js"></script>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+const levelSelectScreen=document.getElementById('levelSelectScreen'),gameScreen=document.getElementById('gameScreen');
+const levelRow=document.getElementById('levelRow'),lvlv=document.getElementById('lvlv'),scorev=document.getElementById('scorev'),movesv=document.getElementById('movesv');
+const objBar=document.getElementById('objBar'),winPanel=document.getElementById('winPanel'),losePanel=document.getElementById('losePanel');
+
+let actx;function tone(f,d=.08,t='sine',v=.05){try{if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();
+  const o=actx.createOscillator(),g=actx.createGain();o.type=t;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(actx.destination);
+  o.start();g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+d);o.stop(actx.currentTime+d);}catch(e){}}
+
+// ---------- moteur ----------
+const ROWS=8, COLS=8, NCOLORS=6, CELL=W/COLS;
+const COLNAMES=['Fraise','Citron','Myrtille','Pomme','Raisin','Orange'];
+const COLHEX=['#ff5d7e','#ffd93d','#4d8fff','#5be07a','#c65bff','#ff9a3d'];
+function randColor(){ return Math.floor(Math.random()*NCOLORS); }
+function makeCandy(color, special=null, vr=null, vc=null){ return {color, special, vr:vr, vc:vc, popT:0}; }
+
+function findMatchGroups(grid, rows, cols){
+  const matched = Array.from({length:rows},()=>new Array(cols).fill(false));
+  for(let r=0;r<rows;r++){
+    let c=0;
+    while(c<cols){
+      if(!grid[r][c]){c++;continue;}
+      const color=grid[r][c].color; let c2=c;
+      while(c2<cols && grid[r][c2] && grid[r][c2].color===color) c2++;
+      if(c2-c>=3) for(let k=c;k<c2;k++) matched[r][k]=true;
+      c=c2;
+    }
+  }
+  for(let c=0;c<cols;c++){
+    let r=0;
+    while(r<rows){
+      if(!grid[r][c]){r++;continue;}
+      const color=grid[r][c].color; let r2=r;
+      while(r2<rows && grid[r2][c] && grid[r2][c].color===color) r2++;
+      if(r2-r>=3) for(let k=r;k<r2;k++) matched[k][c]=true;
+      r=r2;
+    }
+  }
+  const visited = Array.from({length:rows},()=>new Array(cols).fill(false));
+  const groups=[];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    if(!matched[r][c] || visited[r][c]) continue;
+    const color=grid[r][c].color;
+    const stack=[[r,c]], cells=[];
+    visited[r][c]=true;
+    while(stack.length){
+      const [rr,cc]=stack.pop(); cells.push([rr,cc]);
+      for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const nr=rr+dr,nc=cc+dc;
+        if(nr<0||nr>=rows||nc<0||nc>=cols) continue;
+        if(visited[nr][nc]||!matched[nr][nc]) continue;
+        if(!grid[nr][nc]||grid[nr][nc].color!==color) continue;
+        visited[nr][nc]=true; stack.push([nr,nc]);
+      }
+    }
+    groups.push({cells, color});
+  }
+  return groups;
+}
+function findIntersection(cells){
+  const set = new Set(cells.map(([r,c])=>r+','+c));
+  for(const [r,c] of cells){
+    const hasRow = set.has(r+','+(c-1)) || set.has(r+','+(c+1));
+    const hasCol = set.has((r-1)+','+c) || set.has((r+1)+','+c);
+    if(hasRow && hasCol) return [r,c];
+  }
+  return cells[0];
+}
+function classifyGroup(group){
+  const {cells} = group;
+  const n = cells.length;
+  const allSameRow = cells.every(([r,c])=>r===cells[0][0]);
+  const allSameCol = cells.every(([r,c])=>c===cells[0][1]);
+  if(n>=5){
+    if(allSameRow||allSameCol){
+      const sorted = cells.slice().sort((a,b)=> allSameRow ? a[1]-b[1] : a[0]-b[0]);
+      return {type:'bomb', at: sorted[Math.floor(n/2)]};
+    }
+    return {type:'wrap', at: findIntersection(cells)};
+  }
+  if(n===4){
+    if(allSameRow){ const sorted=cells.slice().sort((a,b)=>a[1]-b[1]); return {type:'h', at: sorted[Math.floor(n/2)]}; }
+    if(allSameCol){ const sorted=cells.slice().sort((a,b)=>a[0]-b[0]); return {type:'v', at: sorted[Math.floor(n/2)]}; }
+    return {type:'wrap', at: findIntersection(cells)};
+  }
+  return {type:null, at:cells[0]};
+}
+function wouldMatch(grid,r,c,color){
+  if(c>=2 && grid[r][c-1] && grid[r][c-1].color===color && grid[r][c-2] && grid[r][c-2].color===color) return true;
+  if(r>=2 && grid[r-1][c] && grid[r-1][c].color===color && grid[r-2][c] && grid[r-2][c].color===color) return true;
+  return false;
+}
+function trySwapCreatesMatchOrSpecial(grid,rows,cols,r,c,r2,c2){
+  const a=grid[r][c], b=grid[r2][c2];
+  if(!a||!b) return false;
+  if(a.special || b.special) return true;
+  grid[r][c]=b; grid[r2][c2]=a;
+  const groups = findMatchGroups(grid,rows,cols);
+  grid[r][c]=a; grid[r2][c2]=b;
+  return groups.length>0;
+}
+function hasAnyValidMove(grid,rows,cols){
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    if(c+1<cols && trySwapCreatesMatchOrSpecial(grid,rows,cols,r,c,r,c+1)) return true;
+    if(r+1<rows && trySwapCreatesMatchOrSpecial(grid,rows,cols,r,c,r+1,c)) return true;
+  }
+  return false;
+}
+function generateBoard(rows,cols){
+  let grid, tries=0;
+  do{
+    grid=[];
+    for(let r=0;r<rows;r++){
+      grid.push([]);
+      for(let c=0;c<cols;c++){
+        let color, guard=0;
+        do{ color=randColor(); guard++; } while(wouldMatch(grid,r,c,color) && guard<50);
+        grid[r].push(makeCandy(color, null, r, c));
+      }
+    }
+    tries++;
+  } while(!hasAnyValidMove(grid,rows,cols) && tries<50);
+  return grid;
+}
+function specialEffectCells(grid,rows,cols,type,r,c,color){
+  if(type==='h') return Array.from({length:cols},(_,cc)=>[r,cc]);
+  if(type==='v') return Array.from({length:rows},(_,rr)=>[rr,c]);
+  if(type==='wrap'){
+    const out=[]; for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){ const rr=r+dr,cc=c+dc; if(rr>=0&&rr<rows&&cc>=0&&cc<cols) out.push([rr,cc]); } return out;
+  }
+  if(type==='bomb'){
+    const out=[]; for(let rr=0;rr<rows;rr++)for(let cc=0;cc<cols;cc++){ if(grid[rr][cc] && grid[rr][cc].color===color) out.push([rr,cc]); } return out;
+  }
+  return [];
+}
+function collapseColumns(grid,rows,cols){
+  for(let c=0;c<cols;c++){
+    let write=rows-1;
+    for(let r=rows-1;r>=0;r--) if(grid[r][c]){ grid[write][c]=grid[r][c]; if(write!==r) grid[r][c]=null; write--; }
+    for(let r=write;r>=0;r--) grid[r][c]=null;
+  }
+}
+function refill(grid,rows,cols){
+  for(let c=0;c<cols;c++){
+    let spawnOffset=1;
+    for(let r=0;r<rows;r++){
+      if(!grid[r][c]){
+        grid[r][c]=makeCandy(randColor(), null, -spawnOffset, c);
+        spawnOffset++;
+      }
+    }
+  }
+}
+function computeGroupClear(grid,rows,cols,groups){
+  const toClear=new Set(); const specialsToCreate=[];
+  for(const g of groups){
+    const cls=classifyGroup(g);
+    for(const [r,c] of g.cells) toClear.add(r+','+c);
+    if(cls.type) specialsToCreate.push({r:cls.at[0], c:cls.at[1], type:cls.type, color:g.color});
+  }
+  const queue=[...toClear]; const processed=new Set();
+  while(queue.length){
+    const key=queue.pop();
+    if(processed.has(key)) continue; processed.add(key);
+    const [r,c]=key.split(',').map(Number);
+    const cell=grid[r][c];
+    if(cell && cell.special){
+      const extra=specialEffectCells(grid,rows,cols,cell.special,r,c,cell.color);
+      for(const [er,ec] of extra){ const k=er+','+ec; toClear.add(k); if(!processed.has(k)) queue.push(k); }
+    }
+  }
+  return {toClear, specialsToCreate};
+}
+function computeActivationClear(grid,rows,cols,r1,c1,r2,c2){
+  const a=grid[r1][c1], b=grid[r2][c2];
+  const cellsToClear=new Set();
+  if(a.special==='bomb' && b.special==='bomb'){
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++) cellsToClear.add(r+','+c);
+  } else if(a.special==='bomb' || b.special==='bomb'){
+    const bombPos=a.special==='bomb'?[r1,c1]:[r2,c2];
+    const otherPos=a.special==='bomb'?[r2,c2]:[r1,c1];
+    const otherColor=grid[otherPos[0]][otherPos[1]].color;
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++) if(grid[r][c] && grid[r][c].color===otherColor) cellsToClear.add(r+','+c);
+    cellsToClear.add(bombPos[0]+','+bombPos[1]);
+  } else if((a.special==='h'||a.special==='v') && (b.special==='h'||b.special==='v')){
+    for(const [r,c] of [[r1,c1],[r2,c2]]){
+      for(let cc=0;cc<cols;cc++) cellsToClear.add(r+','+cc);
+      for(let rr=0;rr<rows;rr++) cellsToClear.add(rr+','+c);
+    }
+  } else if(a.special==='wrap' && b.special==='wrap'){
+    for(const [r,c] of [[r1,c1],[r2,c2]]) for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++){ const rr=r+dr,cc=c+dc; if(rr>=0&&rr<rows&&cc>=0&&cc<cols) cellsToClear.add(rr+','+cc); }
+  } else if(a.special || b.special){
+    const sp=a.special?[r1,c1,a]:[r2,c2,b];
+    const extra=specialEffectCells(grid,rows,cols,sp[2].special,sp[0],sp[1],sp[2].color);
+    for(const [r,c] of extra) cellsToClear.add(r+','+c);
+    cellsToClear.add(sp[0]+','+sp[1]);
+  }
+  return cellsToClear;
+}
+
+// ---------- niveaux ----------
+const LEVELS=[
+  {nm:'1', moves:15, obj:{type:'score', target:900}},
+  {nm:'2', moves:16, obj:{type:'score', target:1200}},
+  {nm:'3', moves:16, obj:{type:'collect', color:0, count:13}},
+  {nm:'4', moves:18, obj:{type:'score', target:1550}},
+  {nm:'5', moves:18, obj:{type:'collect', color:2, count:17}},
+  {nm:'6', moves:22, obj:{type:'score', target:2100}},
+  {nm:'7', moves:20, obj:{type:'collect', color:4, count:19}},
+  {nm:'8', moves:26, obj:{type:'score', target:2700}},
+  {nm:'9', moves:24, obj:{type:'collect', color:1, count:24}},
+  {nm:'10', moves:32, obj:{type:'score', target:3300}},
+];
+let unlocked=1;
+const GAME_KEY='sucre-frenesie';
+const hasBackend = (typeof window!=='undefined') && !!window.Arcade && !!(window.Arcade.token && window.Arcade.token());
+function localProgress(){ return JSON.parse(localStorage.getItem('sf_progress_test')||'{"unlocked":1}'); }
+async function loadProgress(){
+  if(hasBackend){
+    try{
+      const { ok, data } = await Arcade.api('progress', { token:Arcade.token(), action:'get', game:GAME_KEY });
+      if(ok && data.unlocked) unlocked=data.unlocked;
+    } catch(e){}
+  } else {
+    unlocked = localProgress().unlocked;
+  }
+  renderLevelRow();
+}
+async function saveProgress(){
+  if(hasBackend){
+    try{ await Arcade.api('progress', { token:Arcade.token(), action:'save', game:GAME_KEY, unlocked }); } catch(e){}
+  } else {
+    localStorage.setItem('sf_progress_test', JSON.stringify({unlocked}));
+  }
+}
+
+let levelIdx=0, grid, score=0, movesLeft=0, objProgress=0, phase='idle', selected=null, won=false;
+let swapPair=null, poppingSet=null, pendingSpecials=null, cascadeCount=0;
+let anims=[]; // effets visuels ponctuels {x,y,text,color,life}
+
+function objLabel(){
+  const o=LEVELS[levelIdx].obj;
+  if(o.type==='score') return 'Score visé : <b>'+o.target+'</b> (actuel : '+score+')';
+  return 'Récolte '+COLNAMES[o.color]+' : <b>'+objProgress+' / '+o.count+'</b>';
+}
+function objMet(){
+  const o=LEVELS[levelIdx].obj;
+  if(o.type==='score') return score>=o.target;
+  return objProgress>=o.count;
+}
+function onClearTrack(color){
+  const o=LEVELS[levelIdx].obj;
+  if(o.type==='collect' && color===o.color) objProgress++;
+}
+
+function renderLevelRow(){
+  levelRow.innerHTML='';
+  LEVELS.forEach((lv,i)=>{
+    const b=document.createElement('button'); const locked=i+1>unlocked;
+    b.className='lvlBtn'+(locked?' locked':'');
+    b.textContent=lv.nm;
+    if(!locked) b.onclick=()=>{ tone(440,.05); startLevel(i); };
+    levelRow.appendChild(b);
+  });
+}
+function startLevel(i){
+  levelIdx=i; const lv=LEVELS[i];
+  grid=generateBoard(ROWS,COLS);
+  score=0; movesLeft=lv.moves; objProgress=0; phase='idle'; selected=null; won=false; anims=[];
+  swapPair=null; poppingSet=null; pendingSpecials=null; cascadeCount=0;
+  levelSelectScreen.classList.add('hidden'); gameScreen.classList.remove('hidden');
+  winPanel.classList.remove('show'); losePanel.classList.remove('show');
+  updateHud();
+}
+function goToLevelSelect(){
+  gameScreen.classList.add('hidden'); levelSelectScreen.classList.remove('hidden');
+  renderLevelRow();
+}
+function updateHud(){
+  lvlv.textContent=LEVELS[levelIdx].nm;
+  scorev.textContent=score;
+  movesv.textContent=movesLeft;
+  objBar.innerHTML=objLabel();
+}
+function pushPop(r,c,text,color){
+  anims.push({x:c*CELL+CELL/2,y:r*CELL+CELL/2,text,color,life:1});
+}
+
+function afterMove(){
+  updateHud();
+  if(objMet() && !won){
+    won=true; tone(880,.15,'sine',.06); tone(1100,.18,'sine',.05);
+    if(levelIdx+1===unlocked && unlocked<LEVELS.length){ unlocked++; saveProgress(); }
+    document.getElementById('winStats').textContent='Niveau '+LEVELS[levelIdx].nm+' réussi avec '+movesLeft+' coup(s) restant(s) et '+score+' points.';
+    winPanel.classList.add('show');
+    return;
+  }
+  if(movesLeft<=0 && !won){
+    tone(160,.2,'sawtooth',.05);
+    document.getElementById('loseStats').textContent='Score final : '+score+'. Il t\'en fallait plus pour réussir ce niveau.';
+    losePanel.classList.add('show');
+  }
+}
+
+function attemptSwap(r1,c1,r2,c2){
+  if(phase!=='idle') return;
+  if(r1<0||r1>=ROWS||c1<0||c1>=COLS||r2<0||r2>=ROWS||c2<0||c2>=COLS) return;
+  const dr=Math.abs(r1-r2), dc=Math.abs(c1-c2);
+  if(dr+dc!==1) return;
+  const a=grid[r1][c1], b=grid[r2][c2];
+  if(!a||!b) return;
+  grid[r1][c1]=b; grid[r2][c2]=a; // l'échange logique est instantané ; visuellement, vr/vc rattrapent en douceur
+  swapPair=[r1,c1,r2,c2];
+  phase='swap';
+}
+function isSettled(){
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const cell=grid[r][c]; if(!cell) continue;
+    if(Math.abs(cell.vr-r)>0.02 || Math.abs(cell.vc-c)>0.02) return false;
+  }
+  return true;
+}
+function evaluateSwap(){
+  const [r1,c1,r2,c2]=swapPair;
+  const a=grid[r1][c1], b=grid[r2][c2];
+  if(a.special || b.special){
+    tone(500,.1,'square',.05);
+    movesLeft--;
+    cascadeCount=0;
+    startPopping(computeActivationClear(grid,ROWS,COLS,r1,c1,r2,c2), []);
+    return;
+  }
+  const groups=findMatchGroups(grid,ROWS,COLS);
+  if(groups.length===0){
+    const tmp=grid[r1][c1]; grid[r1][c1]=grid[r2][c2]; grid[r2][c2]=tmp;
+    tone(200,.06,'square',.03);
+    phase='revert';
+    return;
+  }
+  tone(620,.06,'sine',.04);
+  movesLeft--;
+  cascadeCount=0;
+  const {toClear, specialsToCreate}=computeGroupClear(grid,ROWS,COLS,groups);
+  startPopping(toClear, specialsToCreate);
+}
+function startPopping(cellsSet, specialsToCreate){
+  cascadeCount++;
+  poppingSet=cellsSet;
+  pendingSpecials=specialsToCreate;
+  let cx=0,cy=0,n=0;
+  for(const key of cellsSet){
+    const [r,c]=key.split(',').map(Number);
+    const cell=grid[r][c];
+    if(cell){ cell.popT=0; onClearTrack(cell.color); cx+=c;cy+=r;n++; }
+  }
+  const gained=cellsSet.size*10*cascadeCount;
+  score += gained;
+  if(n>0) pushPop(cy/n, cx/n, '+'+gained, cascadeCount>1?'#ffd166':'#ff6fae');
+  updateHud();
+  phase='popping';
+}
+function finishPopping(){
+  for(const key of poppingSet){ const [r,c]=key.split(',').map(Number); grid[r][c]=null; }
+  for(const s of (pendingSpecials||[])) grid[s.r][s.c]=makeCandy(s.color,s.type,s.r,s.c);
+  poppingSet=null; pendingSpecials=null;
+  collapseColumns(grid,ROWS,COLS);
+  refill(grid,ROWS,COLS);
+  phase='falling';
+}
+function checkForCascade(){
+  const groups=findMatchGroups(grid,ROWS,COLS);
+  if(groups.length>0){
+    const {toClear, specialsToCreate}=computeGroupClear(grid,ROWS,COLS,groups);
+    startPopping(toClear, specialsToCreate);
+    return;
+  }
+  if(!hasAnyValidMove(grid,ROWS,COLS)){
+    grid=generateBoard(ROWS,COLS);
+  }
+  phase='idle';
+  afterMove();
+}
+function updateAnim(dt){
+  const followT = 1 - Math.pow(0.0006, Math.min(dt,0.05));
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const cell=grid && grid[r][c]; if(!cell) continue;
+    if(cell.vr===null||cell.vr===undefined){ cell.vr=r; cell.vc=c; }
+    cell.vr += (r-cell.vr)*followT;
+    cell.vc += (c-cell.vc)*followT;
+  }
+  if(phase==='popping'){
+    let allDone=true;
+    for(const key of poppingSet){
+      const [r,c]=key.split(',').map(Number);
+      const cell=grid[r][c]; if(!cell) continue;
+      cell.popT=Math.min(1,(cell.popT||0)+dt/0.22);
+      if(cell.popT<1) allDone=false;
+    }
+    if(allDone) finishPopping();
+    return;
+  }
+  if(phase==='swap' || phase==='revert'){
+    if(isSettled()){ if(phase==='swap') evaluateSwap(); else phase='idle'; }
+    return;
+  }
+  if(phase==='falling'){
+    if(isSettled()) checkForCascade();
+  }
+}
+
+// ---------- entrée ----------
+function cellAt(x,y){ return { r: Math.floor(y/CELL), c: Math.floor(x/CELL) }; }
+let dragStart=null;
+cv.addEventListener('mousedown',e=>{ const r=cv.getBoundingClientRect(); dragStart=cellAt((e.clientX-r.left)*(W/r.width),(e.clientY-r.top)*(H/r.height)); });
+cv.addEventListener('mouseup',e=>{
+  if(!dragStart)return;
+  const r=cv.getBoundingClientRect(); const end=cellAt((e.clientX-r.left)*(W/r.width),(e.clientY-r.top)*(H/r.height));
+  attemptSwap(dragStart.r,dragStart.c,end.r,end.c); dragStart=null;
+});
+cv.addEventListener('touchstart',e=>{ e.preventDefault(); const t=e.touches[0]; const r=cv.getBoundingClientRect();
+  dragStart=cellAt((t.clientX-r.left)*(W/r.width),(t.clientY-r.top)*(H/r.height)); },{passive:false});
+cv.addEventListener('touchend',e=>{ e.preventDefault(); if(!dragStart)return;
+  const t=e.changedTouches[0]; const r=cv.getBoundingClientRect();
+  const end=cellAt((t.clientX-r.left)*(W/r.width),(t.clientY-r.top)*(H/r.height));
+  attemptSwap(dragStart.r,dragStart.c,end.r,end.c); dragStart=null; },{passive:false});
+
+document.getElementById('menuBtn').onclick=()=>{ tone(300,.06); goToLevelSelect(); };
+document.getElementById('nextBtn').onclick=()=>{
+  tone(660,.08);
+  if(levelIdx+1>=LEVELS.length){ winPanel.classList.remove('show'); goToLevelSelect(); return; }
+  startLevel(levelIdx+1);
+};
+document.getElementById('retryBtn').onclick=()=>{ tone(440,.06); startLevel(levelIdx); };
+
+// ---------- rendu ----------
+function drawCandy(x,y,size,candy){
+  const cx=x+size/2, cy=y+size/2, rad=size*0.36;
+  const col=COLHEX[candy.color];
+  ctx.save();
+  if(candy.special==='bomb'){
+    const grad=ctx.createRadialGradient(cx,cy,2,cx,cy,rad*1.15);
+    grad.addColorStop(0,'#fff'); grad.addColorStop(0.4,col); grad.addColorStop(1,'#1a0a2b');
+    ctx.fillStyle=grad; ctx.beginPath(); ctx.arc(cx,cy,rad*1.15,0,7); ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(cx,cy,rad*1.15,0,7); ctx.stroke();
+  } else if(candy.special==='wrap'){
+    ctx.fillStyle=col; ctx.beginPath(); ctx.roundRect(x+size*0.12,y+size*0.12,size*0.76,size*0.76,6); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=2.5;
+    ctx.strokeRect(x+size*0.18,y+size*0.18,size*0.64,size*0.64);
+  } else if(candy.special==='h' || candy.special==='v'){
+    ctx.fillStyle=col; ctx.beginPath(); ctx.arc(cx,cy,rad,0,7); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.85)'; ctx.lineWidth=3;
+    if(candy.special==='h'){ for(let i=-1;i<=1;i++){ ctx.beginPath(); ctx.moveTo(x+4,cy+i*rad*0.6); ctx.lineTo(x+size-4,cy+i*rad*0.6); ctx.stroke(); } }
+    else { for(let i=-1;i<=1;i++){ ctx.beginPath(); ctx.moveTo(cx+i*rad*0.6,y+4); ctx.lineTo(cx+i*rad*0.6,y+size-4); ctx.stroke(); } }
+  } else {
+    ctx.fillStyle=col; ctx.beginPath(); ctx.arc(cx,cy,rad,0,7); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(cx-rad*0.3,cy-rad*0.3,rad*0.32,0,7); ctx.fill();
+  }
+  ctx.restore();
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    ctx.fillStyle=(r+c)%2===0?'#251144':'#20103c';
+    ctx.fillRect(c*CELL,r*CELL,CELL,CELL);
+  }
+  if(grid){
+    for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+      const cell=grid[r][c]; if(!cell) continue;
+      const vr = cell.vr==null ? r : cell.vr, vc = cell.vc==null ? c : cell.vc;
+      const scale = 1-(cell.popT||0);
+      if(scale<=0.02) continue;
+      const px=vc*CELL, py=vr*CELL;
+      if(scale>=0.999){ drawCandy(px,py,CELL,cell); }
+      else {
+        ctx.save();
+        const cx=px+CELL/2, cy=py+CELL/2;
+        ctx.globalAlpha=scale;
+        ctx.translate(cx,cy); ctx.scale(scale,scale); ctx.translate(-cx,-cy);
+        drawCandy(px,py,CELL,cell);
+        ctx.restore();
+        ctx.globalAlpha=1;
+      }
+    }
+  }
+  for(let i=anims.length-1;i>=0;i--){
+    const a=anims[i]; a.life-=0.03; a.y-=0.4;
+    if(a.life<=0){ anims.splice(i,1); continue; }
+    ctx.globalAlpha=Math.max(0,a.life); ctx.fillStyle=a.color||'#fff';
+    ctx.font='700 13px "Segoe UI",sans-serif'; ctx.textAlign='center';
+    ctx.fillText(a.text,a.x,a.y);
+    ctx.globalAlpha=1;
+  }
+}
+let lastTs=0;
+function loop(ts){
+  const dt=Math.min((ts-lastTs)/1000,0.05)||0.016; lastTs=ts;
+  if(grid) updateAnim(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+loadProgress();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

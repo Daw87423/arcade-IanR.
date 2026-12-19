@@ -1,9 +1,12 @@
 import { getStore } from '@netlify/blobs';
-import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
+import { scryptSync, randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 
 // --- Identité administrateur ---
+// Le code admin n'est JAMAIS écrit dans le code : il vient uniquement des variables
+// d'environnement Netlify (Site settings → Environment variables). Sans ADMIN_CODE,
+// la connexion admin est désactivée.
 export const ADMIN_ID = process.env.ADMIN_ID || 'Ian';
-export const ADMIN_CODE = process.env.ADMIN_CODE || '@LeaderIanTheBoss2014';
+export const ADMIN_CODE = process.env.ADMIN_CODE || '';
 export const ADMIN_KEY = '__admin__'; // valeur sentinelle stockée dans la session admin
 
 // --- Stores Netlify Blobs ---
@@ -24,6 +27,10 @@ export function verifyPassword(password, salt, hash) {
   const test = scryptSync(password, salt, 64).toString('hex');
   const a = Buffer.from(test, 'hex'), b = Buffer.from(hash, 'hex');
   return a.length === b.length && timingSafeEqual(a, b);
+}
+export function safeEqual(a, b) {
+  const x = createHash('sha256').update(String(a)).digest(), y = createHash('sha256').update(String(b)).digest();
+  return timingSafeEqual(x, y);
 }
 export function newToken() { return randomBytes(24).toString('hex'); }
 

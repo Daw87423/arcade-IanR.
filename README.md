@@ -13,11 +13,9 @@ Les comptes sont stockés côté serveur (Netlify Blobs), mots de passe hachés 
 
 ## Accès administrateur
 
-- Identifiant : **Ian**
-- Code : **@LeaderIanTheBoss2014**
-
-Modifiables sans toucher au code via les variables d'environnement `ADMIN_ID` et
-`ADMIN_CODE` (Netlify → Site settings → Environment variables).
+L'identifiant et le code admin ne sont **pas** dans le dépôt : ils se définissent uniquement
+dans les variables d'environnement `ADMIN_ID` et `ADMIN_CODE`
+(Netlify → Site settings → Environment variables). Sans `ADMIN_CODE`, l'accès admin est désactivé.
 
 ## ⚠️ Conserver les comptes déjà créés sur le 2048
 

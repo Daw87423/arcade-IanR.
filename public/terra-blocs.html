@@ -796,9 +796,9 @@ function healChunks(dt,px,pz){   // reconstruit en continu les blocs proches : c
  for(let t=0;t<n;t++){ const k=healI++%n, cx=pcx+(k%(2*R+1))-R, cz=pcz+Math.floor(k/(2*R+1))-R;
   if(cx<0||cz<0||cx>=NCX||cz>=NCZ||chunks[cx+cz*NCX]===null) continue; rebuildChunk(cx,cz); break; }
 }
-function streamChunks(px,pz,max,Rover){
- const R=Rover||(Math.ceil(S.view/16)+1), pcx=Math.floor(px/CS), pcz=Math.floor(pz/CS); let built=0;
- for(let n=0;n<max;n++){ let best=-1,bd=1e9;
+function streamChunks(px,pz,max,Rover,budget){
+ const R=Rover||(Math.ceil(S.view/16)+1), pcx=Math.floor(px/CS), pcz=Math.floor(pz/CS); let built=0; const t0=performance.now();
+ for(let n=0;n<max;n++){ if(budget&&n>0&&performance.now()-t0>budget) break; let best=-1,bd=1e9;
   for(let dz=-R;dz<=R;dz++)for(let dx=-R;dx<=R;dx++){ const cx=pcx+dx,cz=pcz+dz; if(cx<0||cz<0||cx>=NCX||cz>=NCZ) continue; const d=dx*dx+dz*dz; if(d>R*R) continue; if(chunks[cx+cz*NCX]===null&&d<bd){ bd=d; best=cx+cz*NCX; } }
   if(best<0) break; rebuildChunk(best%NCX,Math.floor(best/NCX)); built++; }
  return built;
@@ -1071,14 +1071,29 @@ function raycast(maxD){
  return null;
 }
 let target=null, mineProg=0, mineKey='', cooldown=0;
+const relQ=[], rebQ=new Set();
+function rbLoaded(cx,cz){ if(cx>=0&&cz>=0&&cx<NCX&&cz<NCZ&&chunks[cx+cz*NCX]!==null) rebuildChunk(cx,cz); }
 function setBlock(x,y,z,id,record=true){
  if(x<0||z<0||x>=WX||z>=WZ||y<0||y>=WY) return;
  world[widx(x,y,z)]=id; FL[widx(x,y,z)]=0; if(record) G.edits.set(widx(x,y,z),id);
- const R=16; relightRegion(x-R,z-R,x+R,z+R);
- const ex=Math.floor(x/CS), ez=Math.floor(z/CS);
- const cx0=Math.floor(Math.max(0,x-R)/CS), cx1=Math.floor(Math.min(WX-1,x+R)/CS), cz0=Math.floor(Math.max(0,z-R)/CS), cz1=Math.floor(Math.min(WZ-1,z+R)/CS);
- for(let cz=cz0;cz<=cz1;cz++)for(let cx=cx0;cx<=cx1;cx++) if((cx===ex&&cz===ez)||chunks[cx+cz*NCX]!==null) rebuildChunk(cx,cz);
+ const ex=Math.floor(x/CS), ez=Math.floor(z/CS), lx=x-ex*CS, lz=z-ez*CS;
+ rebuildChunk(ex,ez);                       // le bloc apparaît tout de suite
+ const nx=lx===0?-1:lx===CS-1?1:0, nz=lz===0?-1:lz===CS-1?1:0;
+ if(nx) rbLoaded(ex+nx,ez); if(nz) rbLoaded(ex,ez+nz); if(nx&&nz) rbLoaded(ex+nx,ez+nz);
+ relQ.push([x,z]);                          // lumière et chunks voisins : étalés sur les images suivantes
  wake(x,y,z);
+}
+function chunkWork(px,pz){
+ let t0=performance.now();
+ if(relQ.length){
+  const b=relQ.shift(); let x0=b[0],x1=b[0],z0=b[1],z1=b[1];
+  for(let i=relQ.length-1;i>=0;i--){ const q=relQ[i]; if(Math.abs(q[0]-b[0])<10&&Math.abs(q[1]-b[1])<10){ x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); z0=Math.min(z0,q[1]); z1=Math.max(z1,q[1]); relQ.splice(i,1); } }
+  const R=16; relightRegion(x0-R,z0-R,x1+R,z1+R);
+  const cx0=Math.floor(Math.max(0,x0-R)/CS), cx1=Math.floor(Math.min(WX-1,x1+R)/CS), cz0=Math.floor(Math.max(0,z0-R)/CS), cz1=Math.floor(Math.min(WZ-1,z1+R)/CS);
+  for(let cz=cz0;cz<=cz1;cz++)for(let cx=cx0;cx<=cx1;cx++) if(chunks[cx+cz*NCX]!==null) rebQ.add(cx+cz*NCX);
+  t0=performance.now(); }
+ for(const k of rebQ){ if(performance.now()-t0>4) break; rebQ.delete(k); rebuildChunk(k%NCX,Math.floor(k/NCX)); }
+ streamChunks(px,pz,6,undefined,4);
 }
 /* ================= Liquides ================= */
 const LQ=[new Set(),new Set()], dirtyCh=new Set(); let lqT=0,lqN=0,lavaBox=null;
@@ -1663,7 +1678,7 @@ function show(id,on){ $(id).classList.toggle('hidden',!on); }
 function startWorld(seed,mode,save,want=-1,randomSeed=false,slot=0,name=''){
  show('menu',false); show('loading',true); $('barf').style.width='0%'; $('loadTxt').textContent='Relief et biomes…';
  if(!save&&want>=0&&randomSeed){ for(let i=0;i<80;i++){ if(biomeCounts(seed)[want]>=25) break; seed=Math.floor(Math.random()*99999)+1; } }
- G.hp=MAXHP; G.dead=false; G.invul=0; G.burnTicks=0; G.dotT=0; G.peakY=null; G.wasAir=false; deadEl.style.opacity=0; G.slot=slot||firstFree()||1; G.wname=name||(save&&save.name)||''; G.bed=null; G.photo=false; G.seed=seed; G.mode=mode; G.edits=new Map(); G.chests=new Map(); LQ[0].clear(); LQ[1].clear(); dirtyCh.clear(); lavaBox=null; W.k=0; W.target=0; W.state='clear'; W.timer=60+Math.random()*120; W.flash=0; rainObj.visible=snowObj.visible=false; flashEl.style.opacity=0; G.fly=false; G.running=false; G.invOpen=false; G.want=save?-1:want;
+ G.hp=MAXHP; G.dead=false; G.invul=0; G.burnTicks=0; G.dotT=0; G.peakY=null; G.wasAir=false; deadEl.style.opacity=0; G.slot=slot||firstFree()||1; G.wname=name||(save&&save.name)||''; G.bed=null; G.photo=false; G.seed=seed; G.mode=mode; G.edits=new Map(); G.chests=new Map(); LQ[0].clear(); LQ[1].clear(); dirtyCh.clear(); relQ.length=0; rebQ.clear(); lavaBox=null; W.k=0; W.target=0; W.state='clear'; W.timer=60+Math.random()*120; W.flash=0; rainObj.visible=snowObj.visible=false; flashEl.style.opacity=0; G.fly=false; G.running=false; G.invOpen=false; G.want=save?-1:want;
  clearChunks(); purgeMobs(); clearArrows(); clearNpcs(); G.warnedHit=false;
  setTimeout(()=>{
   generate(seed);
@@ -2174,7 +2189,7 @@ function frame(now){
   const live=!G.paused&&!G.invOpen;
   if(live){ if(G.photo) updatePhoto(dt); else if(G.dead){ G.deadT-=dt; if(G.deadT<=0) revive(); } else { updatePlayer(dt); updateTarget(dt); } updateParts(dt); updateDrops(dt); updateCrops(dt); updateArrows(dt); updateNpcs(dt); updateLeashes(); updateMobs(dt,lastSky); updateWeather(dt); updateLiquids(dt); G.saveTimer+=dt; if(S.autosave&&G.saveTimer>20){ G.saveTimer=0; saveGame(); } }
   if(!live&&rainNode) rainNode.gain.value=0;
-  if(!G.paused){ const sc=G.photo?camera.position:G.pos; streamChunks(sc.x,sc.z,2); healChunks(dt,sc.x,sc.z); if(visT<=0){ visT=.4; updateChunkVis(sc.x,sc.z); } }
+  if(!G.paused){ const sc=G.photo?camera.position:G.pos; chunkWork(sc.x,sc.z); healChunks(dt,sc.x,sc.z); if(visT<=0){ visT=.4; updateChunkVis(sc.x,sc.z); } }
   sky=updateSky(live?dt:0); lastSky=sky;
   infoT-=dt; if(infoT<=0){ infoT=.25; $('info').innerHTML=phaseName(sky.sy)+' · '+BIOMES[BM[Math.max(0,Math.min(WX-1,Math.floor(G.pos.x)))+Math.max(0,Math.min(WZ-1,Math.floor(G.pos.z)))*WX]]+' · '+(G.mode==='survie'?'Aventure':'Créatif')+(G.fly?' · vol':'')+'<br>X '+G.pos.x.toFixed(0)+' Y '+G.pos.y.toFixed(0)+' Z '+G.pos.z.toFixed(0)+' · '+fps.toFixed(0)+' fps'+deathHint(); }
  } else {

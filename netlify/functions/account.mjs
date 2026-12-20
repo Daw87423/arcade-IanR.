@@ -1,4 +1,4 @@
-import { sessionsStore, usersStore, presenceStore, messagesStore, json, readBody, getUser, hashPassword, verifyPassword, getSession , purgeSessions } from '../lib/store.mjs';
+import { sessionsStore, usersStore, presenceStore, messagesStore, json, readBody, getUser, hashPassword, verifyPassword, getSession , purgeSessions, hitLimit } from '../lib/store.mjs';
 
 async function getThread(ms, key) {
   try { return (await ms.get(key, { type: 'json' })) || []; } catch (e) { return []; }
@@ -38,8 +38,10 @@ export default async (req) => {
   if (action === 'message_send') {
     const text = String(body.text || '').trim().slice(0, 500);
     if (!text) return json({ error: 'Message vide' }, 400);
-    const thread = await getThread(ms, key);
+    if (await hitLimit('msg:' + key, 5, 60 * 1000)) return json({ error: 'Doucement : 5 messages par minute maximum.' }, 429);
+    let thread = await getThread(ms, key);
     thread.push({ from: 'user', text, ts: Date.now(), read: false });
+    if (thread.length > 200) thread = thread.slice(-200);
     await ms.setJSON(key, thread);
     return json({ ok: true });
   }

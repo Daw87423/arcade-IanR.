@@ -12,10 +12,10 @@ export const ADMIN_KEY = '__admin__'; // valeur sentinelle stockée dans la sess
 // --- Stores Netlify Blobs ---
 export const usersStore = () => getStore({ name: 'users', consistency: 'strong' });
 export const sessionsStore = () => getStore({ name: 'sessions', consistency: 'strong' });
-export const presenceStore = () => getStore('presence');
-export const messagesStore = () => getStore('messages');
-export const worldStore = () => getStore('world');
-export const newsStore = () => getStore('news');
+export const presenceStore = () => getStore({ name: 'presence', consistency: 'strong' });
+export const messagesStore = () => getStore({ name: 'messages', consistency: 'strong' });
+export const worldStore = () => getStore({ name: 'world', consistency: 'strong' });
+export const newsStore = () => getStore({ name: 'news', consistency: 'strong' });
 export const resetsStore = () => getStore({ name: 'resets', consistency: 'strong' });
 export const limitStore = () => getStore({ name: 'ratelimit', consistency: 'strong' });
 export const NEWS_KEY = 'feed';

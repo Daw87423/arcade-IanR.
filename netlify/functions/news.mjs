@@ -18,7 +18,7 @@ export default async (req) => {
   // Publier une annonce — réservé à l'administrateur
   if (action === 'post') {
     if (!isAdmin) return json({ error: 'Réservé à l’administrateur.' }, 403);
-    const msg = String(text || '').trim().slice(0, 800);
+    const msg = String(text || '').trim().slice(0, 1000);
     if (!msg) return json({ error: 'Message vide' }, 400);
     const feed = await getFeed(ns);
     feed.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: msg, ts: Date.now() });

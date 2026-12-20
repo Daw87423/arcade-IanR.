@@ -48,6 +48,7 @@
   <div class="hint">WASD / flèches : un pas = un tour · fonce sur un monstre pour l'attaquer</div>
 
 <script src="auth.js"></script>
+<script>Arcade.touchPad({up:'w',down:'s',left:'a',right:'d',repeat:170});</script>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
 const menu=document.getElementById('menu'),deadP=document.getElementById('dead');

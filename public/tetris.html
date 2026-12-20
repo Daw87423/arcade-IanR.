@@ -202,6 +202,7 @@ function draw(){
   for(let i=1;i<COLS;i++){ctx.beginPath();ctx.moveTo(i*CELL,0);ctx.lineTo(i*CELL,cv.height);ctx.stroke();}
   for(let i=1;i<ROWS;i++){ctx.beginPath();ctx.moveTo(0,i*CELL);ctx.lineTo(cv.width,i*CELL);ctx.stroke();}
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++) if(board[r][c]) cellRect(ctx,c*CELL,r*CELL,COLORS[board[r][c]],CELL);
+  if(!cur) return;
   // ombre de chute
   let gy=cur.y; while(!collide(cur.shape,cur.x,gy+1)) gy++;
   for(let r=0;r<cur.shape.length;r++)for(let c=0;c<cur.shape[r].length;c++) if(cur.shape[r][c]){

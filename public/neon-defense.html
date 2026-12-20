@@ -83,7 +83,7 @@ let TILE=48;
 function fit(){
   const maxW=Math.min(innerWidth-16, 760);
   const maxH=innerHeight-150;
-  TILE=Math.max(34, Math.floor(Math.min(maxW/COLS, maxH/ROWS)));
+  TILE=Math.max(22, Math.floor(Math.min(maxW/COLS, maxH/ROWS)));
   cv.width=COLS*TILE; cv.height=ROWS*TILE;
 }
 fit();

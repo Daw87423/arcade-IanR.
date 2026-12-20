@@ -75,6 +75,39 @@
     },
     stopHeartbeat() { if (hbTimer) { clearInterval(hbTimer); hbTimer = null; } firstPoll = true; lastMsgTs = 0; lastNewsTs = 0; },
   };
+  /* Croix directionnelle + boutons d'action à l'écran (téléphones/tablettes seulement).
+     Arcade.touchPad({ up:'w', down:'s', left:'a', right:'d', repeat:150, buttons:[{label:'💣', key:' '}] })
+     Elle simule des touches clavier : le jeu n'a rien d'autre à gérer. */
+  Arcade.touchPad = function (o) {
+    if (!window.matchMedia || !matchMedia('(pointer:coarse)').matches || document.getElementById('arcPad')) return;
+    const st = document.createElement('style');
+    st.textContent = '#arcPad{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:space-between;align-items:flex-end;padding:10px 14px calc(10px + env(safe-area-inset-bottom));pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:none}'
+      + '#arcPad .dp{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,56px);gap:4px}'
+      + '#arcPad .ab{display:flex;flex-direction:column;gap:10px}'
+      + '#arcPad button{pointer-events:auto;border:1px solid rgba(120,255,200,.45);background:rgba(10,14,30,.72);color:#bfffe6;font-size:22px;border-radius:14px;width:56px;height:56px;touch-action:none;-webkit-tap-highlight-color:transparent;backdrop-filter:blur(3px)}'
+      + '#arcPad .ab button{width:72px;height:72px;border-radius:50%;font-size:28px}'
+      + '#arcPad button.on{background:rgba(60,255,170,.35)}';
+    document.head.appendChild(st);
+    const root = document.createElement('div'); root.id = 'arcPad';
+    const dp = document.createElement('div'); dp.className = 'dp';
+    const ab = document.createElement('div'); ab.className = 'ab';
+    const fire = (type, key) => dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+    const bind = (btn, key, rep) => {
+      let t = null;
+      const down = e => { e.preventDefault(); if (t !== null) return; btn.classList.add('on'); fire('keydown', key); if (navigator.vibrate) navigator.vibrate(8); if (rep) t = setInterval(() => fire('keydown', key), rep); else t = -1; };
+      const up = e => { if (e) e.preventDefault(); if (t === null) return; if (t > 0) clearInterval(t); t = null; btn.classList.remove('on'); fire('keyup', key); };
+      btn.addEventListener('pointerdown', down); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => btn.addEventListener(n, up));
+      btn.addEventListener('contextmenu', e => e.preventDefault());
+    };
+    const cells = [[null], ['up', '▲'], [null], ['left', '◀'], [null], ['right', '▶'], [null], ['down', '▼'], [null]];
+    cells.forEach(c => {
+      if (!c[0]) { dp.appendChild(document.createElement('span')); return; }
+      const b = document.createElement('button'); b.textContent = c[1]; b.setAttribute('aria-label', c[0]);
+      if (o[c[0]]) bind(b, o[c[0]], o.repeat || 0); dp.appendChild(b);
+    });
+    (o.buttons || []).forEach(x => { const b = document.createElement('button'); b.textContent = x.label; if (x.title) b.setAttribute('aria-label', x.title); bind(b, x.key, x.repeat || 0); ab.appendChild(b); });
+    root.appendChild(dp); root.appendChild(ab); document.body.appendChild(root);
+  };
   window.Arcade = Arcade;
   if (Arcade.token() && !localStorage.getItem('arcade_isadmin')) Arcade.startHeartbeat();
 

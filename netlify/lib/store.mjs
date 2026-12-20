@@ -20,6 +20,40 @@ export const resetsStore = () => getStore({ name: 'resets', consistency: 'strong
 export const limitStore = () => getStore({ name: 'ratelimit', consistency: 'strong' });
 export const NEWS_KEY = 'feed';
 
+// --- Sessions : durée de vie 10 jours, renouvelée à chaque visite ---
+export const SESSION_MS = 10 * 24 * 3600 * 1000;
+export async function createSession(token, key) {
+  await sessionsStore().set(token, key, { metadata: { exp: Date.now() + SESSION_MS, user: key } });
+}
+/** Renvoie la clé du joueur (ou ADMIN_KEY) si la session existe et n'est pas expirée, sinon null. */
+export async function getSession(token) {
+  if (!token || typeof token !== 'string' || token.length > 100) return null;
+  const ss = sessionsStore();
+  let r = null;
+  try { r = await ss.getWithMetadata(token, { type: 'text' }); } catch (e) { return null; }
+  if (!r || !r.data) return null;
+  const exp = r.metadata && r.metadata.exp, now = Date.now();
+  if (exp && now > exp) { try { await ss.delete(token); } catch (e) {} return null; }
+  // ancienne session sans date (avant ce correctif) ou renouvellement glissant (au plus une fois par jour)
+  if (!exp || exp - now < SESSION_MS - 24 * 3600 * 1000) {
+    try { await ss.set(token, r.data, { metadata: { exp: now + SESSION_MS, user: r.data } }); } catch (e) {}
+  }
+  return r.data;
+}
+/** Supprime toutes les sessions d'un joueur (sauf éventuellement celle de l'appareil en cours). */
+export async function purgeSessions(key, exceptToken = null) {
+  const ss = sessionsStore(); let n = 0;
+  try {
+    const { blobs } = await ss.list();
+    for (const b of blobs) {
+      if (b.key === exceptToken) continue;
+      let v = null; try { v = await ss.get(b.key); } catch (e) {}
+      if (v === key) { try { await ss.delete(b.key); n++; } catch (e) {} }
+    }
+  } catch (e) {}
+  return n;
+}
+
 // --- Mots de passe (scrypt + sel) ---
 export function hashPassword(password, salt = randomBytes(16).toString('hex')) {
   const hash = scryptSync(password, salt, 64).toString('hex');

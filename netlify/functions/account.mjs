@@ -1,4 +1,4 @@
-import { sessionsStore, usersStore, presenceStore, messagesStore, json, readBody, getUser, hashPassword, verifyPassword } from '../lib/store.mjs';
+import { sessionsStore, usersStore, presenceStore, messagesStore, json, readBody, getUser, hashPassword, verifyPassword, getSession , purgeSessions } from '../lib/store.mjs';
 
 async function getThread(ms, key) {
   try { return (await ms.get(key, { type: 'json' })) || []; } catch (e) { return []; }
@@ -11,7 +11,7 @@ export default async (req) => {
   const { token, action } = body;
   if (!token) return json({ error: 'Non authentifié' }, 401);
 
-  const key = await sessionsStore().get(token);
+  const key = await getSession(token);
   if (!key || key === '__admin__') return json({ error: 'Session invalide' }, 401);
 
   const us = usersStore(), ms = messagesStore();
@@ -31,6 +31,7 @@ export default async (req) => {
     if (np.length < 4) return json({ error: 'Nouveau mot de passe : 4 caractères minimum.' }, 400);
     const { salt, hash } = hashPassword(np);
     await us.setJSON(key, { ...u, salt, hash, mustChange: false });
+    await purgeSessions(key, token); // déconnecte les autres appareils
     return json({ ok: true });
   }
 

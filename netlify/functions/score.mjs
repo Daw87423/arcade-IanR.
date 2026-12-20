@@ -1,4 +1,4 @@
-import { usersStore, sessionsStore, json, readBody } from '../lib/store.mjs';
+import { usersStore, json, readBody, getSession } from '../lib/store.mjs';
 
 export default async (req) => {
   if (req.method !== 'POST') return json({ error: 'Méthode non autorisée' }, 405);
@@ -6,7 +6,7 @@ export default async (req) => {
   const { token, game, score } = await readBody(req);
   if (!token) return json({ error: 'Non authentifié' }, 401);
 
-  const key = await sessionsStore().get(token);
+  const key = await getSession(token);
   if (!key) return json({ error: 'Session invalide' }, 401);
   if (key === '__admin__') return json({ best: 0, scores: {}, name: process.env.ADMIN_ID || 'Ian', admin: true });
 

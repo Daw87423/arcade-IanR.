@@ -1,6 +1,4 @@
-import {
-  usersStore, sessionsStore, hashPassword, newToken, json, getUser, readBody,
-} from '../lib/store.mjs';
+import { usersStore, hashPassword, newToken, json, getUser, readBody, createSession } from '../lib/store.mjs';
 
 /**
  * signup.mjs — création de compte joueur.
@@ -25,6 +23,6 @@ export default async (req) => {
   await usersStore().setJSON(key, { name, salt, hash, scores: {}, created: Date.now() });
 
   const token = newToken();
-  await sessionsStore().set(token, key);
+  await createSession(token, key);
   return json({ token, name, admin: false });
 };

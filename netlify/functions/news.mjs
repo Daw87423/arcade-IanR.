@@ -1,4 +1,4 @@
-import { sessionsStore, newsStore, json, readBody, ADMIN_KEY, NEWS_KEY } from '../lib/store.mjs';
+import { newsStore, json, readBody, ADMIN_KEY, NEWS_KEY, getSession } from '../lib/store.mjs';
 
 async function getFeed(ns) {
   try { return (await ns.get(NEWS_KEY, { type: 'json' })) || []; } catch (e) { return []; }
@@ -9,7 +9,7 @@ export default async (req) => {
   const { token, action, text, id } = await readBody(req);
   if (!token) return json({ error: 'Non authentifié' }, 401);
 
-  const sess = await sessionsStore().get(token);
+  const sess = await getSession(token);
   if (!sess) return json({ error: 'Session invalide' }, 401);
   const isAdmin = sess === ADMIN_KEY;
 

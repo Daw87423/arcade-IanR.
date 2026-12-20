@@ -1,7 +1,4 @@
-import {
-  sessionsStore, newToken, json, readBody, safeEqual,
-  ADMIN_ID, ADMIN_CODE, ADMIN_KEY,
-} from '../lib/store.mjs';
+import { newToken, json, readBody, safeEqual, ADMIN_ID, ADMIN_CODE, ADMIN_KEY, createSession } from '../lib/store.mjs';
 
 /**
  * admin_login.mjs — connexion administrateur UNIQUEMENT.
@@ -23,6 +20,6 @@ export default async (req) => {
   }
 
   const token = newToken();
-  await sessionsStore().set(token, ADMIN_KEY);
+  await createSession(token, ADMIN_KEY);
   return json({ token, name: ADMIN_ID, admin: true });
 };

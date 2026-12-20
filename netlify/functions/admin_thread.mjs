@@ -1,10 +1,10 @@
-import { sessionsStore, usersStore, messagesStore, json, readBody, ADMIN_KEY } from '../lib/store.mjs';
+import { usersStore, messagesStore, json, readBody, ADMIN_KEY, getSession } from '../lib/store.mjs';
 
 export default async (req) => {
   if (req.method !== 'POST') return json({ error: 'Méthode non autorisée' }, 405);
   const { token, user } = await readBody(req);
   if (!token) return json({ error: 'Non authentifié' }, 401);
-  const sess = await sessionsStore().get(token);
+  const sess = await getSession(token);
   if (sess !== ADMIN_KEY) return json({ error: 'Accès réservé.' }, 403);
   if (!user) return json({ error: 'Joueur manquant' }, 400);
 

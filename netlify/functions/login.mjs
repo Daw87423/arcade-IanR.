@@ -1,6 +1,4 @@
-import {
-  sessionsStore, verifyPassword, newToken, json, getUser, readBody, clientIp, hitLimit, clearLimit,
-} from '../lib/store.mjs';
+import { verifyPassword, newToken, json, getUser, readBody, clientIp, hitLimit, clearLimit, createSession } from '../lib/store.mjs';
 
 /**
  * login.mjs — connexion joueur UNIQUEMENT.
@@ -24,6 +22,6 @@ export default async (req) => {
   }
   await clearLimit(lk);
   const token = newToken();
-  await sessionsStore().set(token, key);
+  await createSession(token, key);
   return json({ token, name: user.name, admin: false, mustChange: !!user.mustChange });
 };

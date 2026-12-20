@@ -1,4 +1,4 @@
-import { sessionsStore, usersStore, worldStore, json, readBody, ADMIN_KEY } from '../lib/store.mjs';
+import { usersStore, worldStore, json, readBody, ADMIN_KEY, getSession } from '../lib/store.mjs';
 
 // Catalogue de créatures (rate = cash/seconde, price = coût d'achat)
 const CREATURES = {
@@ -51,7 +51,7 @@ export default async (req) => {
   const body = await readBody(req);
   const { token, action } = body;
   if (!token) return json({ error: 'Non authentifié' }, 401);
-  const sess = await sessionsStore().get(token);
+  const sess = await getSession(token);
   if (!sess || sess === ADMIN_KEY) return json({ error: 'Session invalide' }, 401);
   const key = sess;
   const user = await usersStore().get(key, { type: 'json' });

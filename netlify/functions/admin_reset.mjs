@@ -1,4 +1,4 @@
-import { sessionsStore, usersStore, resetsStore, hashPassword, json, readBody, getUser, ADMIN_KEY } from '../lib/store.mjs';
+import { usersStore, resetsStore, hashPassword, json, readBody, getUser, ADMIN_KEY, getSession , purgeSessions } from '../lib/store.mjs';
 import { randomInt } from 'node:crypto';
 
 /**
@@ -9,7 +9,7 @@ export default async (req) => {
   if (req.method !== 'POST') return json({ error: 'Méthode non autorisée' }, 405);
   const { token, user, action } = await readBody(req);
   if (!token) return json({ error: 'Non authentifié' }, 401);
-  if ((await sessionsStore().get(token)) !== ADMIN_KEY) return json({ error: 'Accès réservé à l’administrateur.' }, 403);
+  if ((await getSession(token)) !== ADMIN_KEY) return json({ error: 'Accès réservé à l’administrateur.' }, 403);
   const key = String(user || '').trim().toLowerCase();
   if (!key) return json({ error: 'Joueur manquant.' }, 400);
   const rs = resetsStore(), us = usersStore();
@@ -23,6 +23,7 @@ export default async (req) => {
     const r = await rs.get(key, { type: 'json' });
     if (!r) return json({ error: 'Aucune demande en attente pour ce joueur.' }, 404);
     await us.setJSON(key, { ...u, salt: r.salt, hash: r.hash, mustChange: false });
+    await purgeSessions(key);
     try { await rs.delete(key); } catch (e) {}
     return json({ ok: true });
   }
@@ -32,6 +33,7 @@ export default async (req) => {
     let code = ''; for (let i = 0; i < 8; i++) code += alphabet[randomInt(alphabet.length)];
     const { salt, hash } = hashPassword(code);
     await us.setJSON(key, { ...u, salt, hash, mustChange: true });
+    await purgeSessions(key);
     try { await rs.delete(key); } catch (e) {}
     return json({ ok: true, code });
   }

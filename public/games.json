@@ -1,0 +1,193 @@
+{
+ "games": [
+  {
+   "id": "snake",
+   "name": "Snake",
+   "desc": "Avale les pommes, allonge-toi, ne te mords pas la queue.",
+   "cls": "t-snake",
+   "icon": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 34 34\" fill=\"none\">\n            <rect x=\"3\"  y=\"15\" width=\"6\" height=\"6\" rx=\"1.6\" fill=\"#39ff9e\"/>\n            <rect x=\"10\" y=\"15\" width=\"6\" height=\"6\" rx=\"1.6\" fill=\"#39ff9e\"/>\n            <rect x=\"17\" y=\"15\" width=\"6\" height=\"6\" rx=\"1.6\" fill=\"#39ff9e\"/>\n            <rect x=\"17\" y=\"8\"  width=\"6\" height=\"6\" rx=\"1.6\" fill=\"#00e0ff\"/>\n            <circle cx=\"27\" cy=\"25\" r=\"3.4\" fill=\"#ff3b6b\"/>\n            </svg>"
+  },
+  {
+   "id": "sucre-frenesie",
+   "name": "Sucré Frénésie",
+   "desc": "Match-3 à cascades et bonbons spéciaux, 10 niveaux, ta progression est sauvegardée.",
+   "cls": "t-sucre",
+   "icon": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 34 34\" fill=\"none\">\n            <circle cx=\"12\" cy=\"13\" r=\"6\" fill=\"#ff5d7e\"/>\n            <circle cx=\"23\" cy=\"12\" r=\"5\" fill=\"#ffd93d\"/>\n            <circle cx=\"17\" cy=\"24\" r=\"6.5\" fill=\"#4d8fff\"/>\n            </svg>"
+  },
+  {
+   "id": "terra-blocs",
+   "name": "Terra Blocs",
+   "desc": "Monde de blocs à explorer : 10 biomes, grottes, minerais, fabrication, torches, mode créatif ou aventure.",
+   "cls": "t-terra",
+   "icon": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 34 34\" fill=\"none\">\n            <path d=\"M17 4l12 6v13l-12 7-12-7V10z\" fill=\"#4a9d3a\"/>\n            <path d=\"M17 4l12 6-12 6-12-6z\" fill=\"#7fe05f\"/>\n            <path d=\"M17 16v14l-12-7V10z\" fill=\"#8a5e34\"/>\n            <path d=\"M17 16v14l12-7V10z\" fill=\"#6b4626\"/>\n            </svg>"
+  },
+  {
+   "id": "2048",
+   "name": "2048",
+   "desc": "Fais glisser, fusionne les tuiles, vise le 2048.",
+   "cls": "t-2048",
+   "icon": "<svg width=\"36\" height=\"36\" viewBox=\"0 0 36 36\" fill=\"none\">\n            <rect x=\"3\"  y=\"3\"  width=\"13\" height=\"13\" rx=\"3\" fill=\"#262a3d\"/>\n            <rect x=\"20\" y=\"3\"  width=\"13\" height=\"13\" rx=\"3\" fill=\"#3a2f1a\"/>\n            <rect x=\"3\"  y=\"20\" width=\"13\" height=\"13\" rx=\"3\" fill=\"#3a2f1a\"/>\n            <rect x=\"20\" y=\"20\" width=\"13\" height=\"13\" rx=\"3\" fill=\"#ffb14e\"/>\n            <text x=\"26.5\" y=\"29.5\" font-family=\"Space Grotesk,sans-serif\" font-size=\"9\" font-weight=\"700\" fill=\"#1a1205\" text-anchor=\"middle\">8</text>\n            </svg>"
+  },
+  {
+   "id": "motus",
+   "name": "Motus",
+   "desc": "Trouve le mot en six essais. Pastilles rouges et jaunes.",
+   "cls": "t-motus",
+   "icon": "<svg width=\"38\" height=\"34\" viewBox=\"0 0 38 34\" fill=\"none\">\n            <circle cx=\"8\"  cy=\"12\" r=\"5.4\" fill=\"#e8294a\"/>\n            <rect   x=\"14\" y=\"6.6\" width=\"10.8\" height=\"10.8\" rx=\"2\" fill=\"#ffce3a\"/>\n            <circle cx=\"30\" cy=\"12\" r=\"5.4\" fill=\"#1b2a5e\" stroke=\"#3a4a86\" stroke-width=\"1.4\"/>\n            <rect x=\"3\"  y=\"22\" width=\"9\" height=\"6\" rx=\"1.6\" fill=\"#1b2a5e\"/>\n            <rect x=\"14.5\" y=\"22\" width=\"9\" height=\"6\" rx=\"1.6\" fill=\"#1b2a5e\"/>\n            <rect x=\"26\" y=\"22\" width=\"9\" height=\"6\" rx=\"1.6\" fill=\"#1b2a5e\"/>\n            </svg>"
+  },
+  {
+   "id": "morpion",
+   "name": "Morpion",
+   "desc": "Aligne trois symboles avant l'adversaire.",
+   "cls": "t-morpion",
+   "icon": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 34 34\" fill=\"none\">\n            <path d=\"M13 3 V31 M21 3 V31 M3 13 H31 M3 21 H31\" stroke=\"#3a4654\" stroke-width=\"2\" stroke-linecap=\"round\"/>\n            <path d=\"M5.5 5.5 L10.5 10.5 M10.5 5.5 L5.5 10.5\" stroke=\"#ff5d73\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>\n            <circle cx=\"25.5\" cy=\"8\" r=\"3.1\" stroke=\"#48cae4\" stroke-width=\"2.4\" fill=\"none\"/>\n            <path d=\"M22.5 24.5 L27.5 29.5 M27.5 24.5 L22.5 29.5\" stroke=\"#ff5d73\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>\n            </svg>"
+  },
+  {
+   "id": "pacman",
+   "name": "Pac-Man",
+   "desc": "Avale les pastilles, fuis les fantômes, croque-les en mode bonus.",
+   "cls": "t-pacman",
+   "icon": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 34 34\" fill=\"none\">\n            <path d=\"M17 17 L31 10 A16 16 0 1 0 31 24 Z\" fill=\"#ffe23d\"/>\n            <circle cx=\"15\" cy=\"9\" r=\"2\" fill=\"#0c0c16\"/>\n            </svg>"
+  },
+  {
+   "id": "tetris",
+   "name": "Tetris",
+   "desc": "Empile les pièces et complète des lignes pour les effacer.",
+   "cls": "t-tetris",
+   "icon": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 34 34\" fill=\"none\">\n            <rect x=\"4\"  y=\"4\"  width=\"9\" height=\"9\" rx=\"1.5\" fill=\"#48cae4\"/>\n            <rect x=\"13\" y=\"4\"  width=\"9\" height=\"9\" rx=\"1.5\" fill=\"#b06bff\"/>\n            <rect x=\"13\" y=\"13\" width=\"9\" height=\"9\" rx=\"1.5\" fill=\"#39ff9e\"/>\n            <rect x=\"22\" y=\"13\" width=\"9\" height=\"9\" rx=\"1.5\" fill=\"#ff9d4d\"/>\n            <rect x=\"13\" y=\"22\" width=\"9\" height=\"9\" rx=\"1.5\" fill=\"#ff4d6d\"/>\n            </svg>"
+  },
+  {
+   "id": "arkanoid",
+   "name": "Arkanoid",
+   "desc": "Brise toutes les briques, garde la balle en jeu, monte de niveau.",
+   "cls": "t-arkanoid",
+   "icon": "<svg width=\"36\" height=\"36\" viewBox=\"0 0 36 36\" fill=\"none\">\n            <rect x=\"3\" y=\"8\" width=\"8\" height=\"5\" rx=\"1.5\" fill=\"#ff6b3d\"/>\n            <rect x=\"13\" y=\"8\" width=\"8\" height=\"5\" rx=\"1.5\" fill=\"#ff9234\"/>\n            <rect x=\"23\" y=\"8\" width=\"8\" height=\"5\" rx=\"1.5\" fill=\"#ff6b3d\"/>\n            <rect x=\"3\" y=\"15\" width=\"8\" height=\"5\" rx=\"1.5\" fill=\"#39c5a0\"/>\n            <rect x=\"13\" y=\"15\" width=\"8\" height=\"5\" rx=\"1.5\" fill=\"#7b68ee\"/>\n            <rect x=\"23\" y=\"15\" width=\"8\" height=\"5\" rx=\"1.5\" fill=\"#39c5a0\"/>\n            <circle cx=\"18\" cy=\"26\" r=\"2.5\" fill=\"#ffffff\"/>\n            <rect x=\"8\" y=\"31\" width=\"18\" height=\"3\" rx=\"1.5\" fill=\"#ff6b3d\"/>\n            </svg>"
+  },
+  {
+   "id": "puissance4",
+   "name": "Puissance 4",
+   "desc": "Aligne 4 jetons. Seul contre l'IA ou à deux sur le même écran.",
+   "cls": "t-p4",
+   "icon": "<svg width=\"36\" height=\"36\" viewBox=\"0 0 36 36\" fill=\"none\">\n            <rect x=\"2\" y=\"6\" width=\"32\" height=\"24\" rx=\"4\" fill=\"#162aaa\"/>\n            <circle cx=\"10\" cy=\"14\" r=\"4\" fill=\"#FFD700\"/>\n            <circle cx=\"18\" cy=\"14\" r=\"4\" fill=\"#0a0f22\"/>\n            <circle cx=\"26\" cy=\"14\" r=\"4\" fill=\"#0a0f22\"/>\n            <circle cx=\"10\" cy=\"22\" r=\"4\" fill=\"#0a0f22\"/>\n            <circle cx=\"18\" cy=\"22\" r=\"4\" fill=\"#ff3b3b\"/>\n            <circle cx=\"26\" cy=\"22\" r=\"4\" fill=\"#FFD700\"/>\n            </svg>"
+  },
+  {
+   "id": "spaceinvaders",
+   "name": "Space Invaders",
+   "desc": "Repousse les vagues, abrite-toi derrière les boucliers, vise la soucoupe rouge.",
+   "cls": "t-si",
+   "icon": "<svg width=\"36\" height=\"36\" viewBox=\"0 0 36 36\" fill=\"none\">\n            <rect x=\"2\"  y=\"9\"  width=\"4\" height=\"3\" rx=\"1\" fill=\"#39ff9e\"/>\n            <rect x=\"9\"  y=\"8\"  width=\"4\" height=\"4\" rx=\"1\" fill=\"#39ff9e\"/>\n            <rect x=\"7\"  y=\"12\" width=\"22\" height=\"3\" rx=\"1\" fill=\"#39ff9e\"/>\n            <rect x=\"9\"  y=\"15\" width=\"18\" height=\"3\" rx=\"1\" fill=\"#39ff9e\"/>\n            <rect x=\"30\" y=\"9\"  width=\"4\"  height=\"3\" rx=\"1\" fill=\"#39ff9e\"/>\n            <rect x=\"14\" y=\"27\" width=\"8\"  height=\"3\" rx=\"1.5\" fill=\"#ff9bd2\"/>\n            <rect x=\"11\" y=\"30\" width=\"14\" height=\"3\" rx=\"1.5\" fill=\"#ff9bd2\"/>\n            </svg>"
+  },
+  {
+   "id": "asteroides",
+   "name": "Astéroïdes",
+   "desc": "Pilote ton vaisseau, pulvérise les astéroïdes, évite les collisions.",
+   "cls": "t-ast",
+   "icon": "<svg width=\"36\" height=\"36\" viewBox=\"0 0 36 36\" fill=\"none\">\n            <path d=\"M18 6 L29 13 L25 27 L11 27 L7 13 Z\" stroke=\"#9aa3c0\" stroke-width=\"2\" fill=\"none\"/>\n            <path d=\"M16 16 L22 16 L20 21 L16 21 Z\" fill=\"#ffffff\"/>\n            <circle cx=\"11\" cy=\"9\" r=\"1.5\" fill=\"#fff\"/>\n            <circle cx=\"27\" cy=\"22\" r=\"1.5\" fill=\"#fff\"/>\n            </svg>"
+  },
+  {
+   "id": "simon",
+   "name": "Simon",
+   "desc": "Mémorise la séquence de couleurs et de sons, de plus en plus longue.",
+   "cls": "t-simon",
+   "icon": "<svg width=\"36\" height=\"36\" viewBox=\"0 0 36 36\" fill=\"none\">\n            <path d=\"M17 4 A14 14 0 0 0 4 17 L17 17 Z\" fill=\"#1ec96b\"/>\n            <path d=\"M19 4 A14 14 0 0 1 32 17 L19 17 Z\" fill=\"#ff4654\"/>\n            <path d=\"M17 19 L17 32 A14 14 0 0 1 4 19 Z\" fill=\"#ffd23a\"/>\n            <path d=\"M19 19 L32 19 A14 14 0 0 1 19 32 Z\" fill=\"#3aa0ff\"/>\n            <circle cx=\"18\" cy=\"18\" r=\"5\" fill=\"#0a0a14\"/>\n            </svg>"
+  },
+  {
+   "id": "sokoban",
+   "name": "Sokoban",
+   "desc": "Pousse chaque caisse sur sa cible. 12 niveaux de réflexion.",
+   "cls": "t-soko",
+   "icon": "<svg width=\"36\" height=\"36\" viewBox=\"0 0 36 36\" fill=\"none\">\n            <rect x=\"5\" y=\"5\" width=\"9\" height=\"9\" rx=\"1.5\" fill=\"#caa15a\" stroke=\"#7a5e2a\" stroke-width=\"1\"/>\n            <path d=\"M5 5 L14 14 M14 5 L5 14\" stroke=\"#7a5e2a\" stroke-width=\"1\"/>\n            <rect x=\"22\" y=\"22\" width=\"9\" height=\"9\" rx=\"1.5\" fill=\"#5ec06a\" stroke=\"#2e6e35\" stroke-width=\"1\"/>\n            <path d=\"M24 26.5 L26 28.5 L29.5 24.5\" stroke=\"#fff\" stroke-width=\"1.5\" fill=\"none\"/>\n            <circle cx=\"10\" cy=\"27\" r=\"4\" fill=\"#4dd0ff\"/>\n            </svg>"
+  },
+  {
+   "id": "pacman256",
+   "name": "Pac-Man 256",
+   "desc": "Grimpe sans fin, gobe les pac-gommes et garde de l'avance sur le glitch.",
+   "cls": "t-p256",
+   "icon": "<svg width=\"36\" height=\"36\" viewBox=\"0 0 36 36\" fill=\"none\">\n            <path d=\"M18 18 L31 11 A15 15 0 1 0 31 25 Z\" fill=\"#ffe21a\"/>\n            <circle cx=\"16\" cy=\"11\" r=\"2\" fill=\"#16213e\"/>\n            <circle cx=\"30\" cy=\"6\" r=\"2\" fill=\"#fff\"/>\n            <circle cx=\"6\" cy=\"28\" r=\"2\" fill=\"#fff\"/>\n            </svg>"
+  },
+  {
+   "id": "pong",
+   "name": "Pong",
+   "desc": "Le classique. Contre l'IA (3 niveaux) ou à deux sur le même écran.",
+   "cls": "t-pong",
+   "icon": "<svg width=\"36\" height=\"36\" viewBox=\"0 0 36 36\" fill=\"none\">\n            <rect x=\"4\" y=\"11\" width=\"3\" height=\"14\" rx=\"1.5\" fill=\"#23e7ff\"/>\n            <rect x=\"29\" y=\"11\" width=\"3\" height=\"14\" rx=\"1.5\" fill=\"#ff2e88\"/>\n            <circle cx=\"18\" cy=\"18\" r=\"3\" fill=\"#fff7d6\"/>\n            <line x1=\"18\" y1=\"6\" x2=\"18\" y2=\"30\" stroke=\"#3a5a78\" stroke-width=\"1.5\" stroke-dasharray=\"3 3\"/>\n            </svg>"
+  },
+  {
+   "id": "geometrydash",
+   "name": "Geometry Dash",
+   "desc": "Saute au rythme, évite les pics, va le plus loin possible.",
+   "cls": "t-gd",
+   "icon": "<svg width=\"36\" height=\"36\" viewBox=\"0 0 36 36\" fill=\"none\">\n            <rect x=\"6\" y=\"14\" width=\"11\" height=\"11\" rx=\"1.5\" fill=\"#00e5ff\"/>\n            <rect x=\"10\" y=\"18\" width=\"3\" height=\"3\" fill=\"#06121a\"/>\n            <path d=\"M20 25 L24 16 L28 25 Z\" fill=\"#ff3b6b\"/>\n            <line x1=\"3\" y1=\"26\" x2=\"33\" y2=\"26\" stroke=\"#00e5ff\" stroke-width=\"1.5\"/>\n            </svg>"
+  },
+  {
+   "id": "brainrot",
+   "name": "Steal a Brainrot 3D",
+   "desc": "Monde 3D en ligne : vole les brainrots des autres joueurs, encaisse le cash.",
+   "cls": "t-brain",
+   "icon": "<svg width=\"36\" height=\"36\" viewBox=\"0 0 36 36\" fill=\"none\">\n            <rect x=\"8\" y=\"6\" width=\"12\" height=\"10\" rx=\"2\" fill=\"#ff2e88\"/>\n            <rect x=\"11\" y=\"9\" width=\"2.5\" height=\"2.5\" fill=\"#fff\"/>\n            <rect x=\"15\" y=\"9\" width=\"2.5\" height=\"2.5\" fill=\"#fff\"/>\n            <rect x=\"10\" y=\"18\" width=\"8\" height=\"10\" rx=\"1.5\" fill=\"#7CFC00\"/>\n            <rect x=\"22\" y=\"14\" width=\"8\" height=\"14\" rx=\"1.5\" fill=\"#23e7ff\"/>\n            <path d=\"M21 9 L29 5 L29 8\" stroke=\"#ffd400\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"/>\n            </svg>"
+  },
+  {
+   "id": "neon-survivor",
+   "name": "Neon Survivor",
+   "desc": "Tir automatique, vagues infinies, améliore-toi et survis le plus longtemps possible.",
+   "cls": "t-nsurv",
+   "icon": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 34 34\" fill=\"none\">\n            <circle cx=\"17\" cy=\"17\" r=\"7\" fill=\"#39f6ff\"/>\n            <circle cx=\"17\" cy=\"17\" r=\"3\" fill=\"#06060f\"/>\n            <circle cx=\"5\" cy=\"6\" r=\"4\" fill=\"#ff2e6e\"/>\n            <circle cx=\"29\" cy=\"9\" r=\"3\" fill=\"#ffb14e\"/>\n            <circle cx=\"27\" cy=\"27\" r=\"5\" fill=\"#b06bff\"/>\n            </svg>"
+  },
+  {
+   "id": "neon-defense",
+   "name": "Neon Défense",
+   "desc": "Tower defense en 30 vagues : place et améliore tes tourelles contre des ennemis toujours plus coriaces.",
+   "cls": "t-ndef",
+   "icon": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 34 34\" fill=\"none\">\n            <path d=\"M3 3 H31 V31 H3 Z\" fill=\"none\" stroke=\"#23e7ff\" stroke-width=\"1.4\" stroke-dasharray=\"3 3\"/>\n            <circle cx=\"17\" cy=\"17\" r=\"5\" fill=\"#c86bff\"/>\n            <rect x=\"6\" y=\"6\" width=\"6\" height=\"6\" rx=\"1.4\" fill=\"#ff8a3d\"/>\n            <rect x=\"22\" y=\"22\" width=\"6\" height=\"6\" rx=\"1.4\" fill=\"#ffe23d\"/>\n            </svg>"
+  },
+  {
+   "id": "stack",
+   "name": "Stack",
+   "desc": "Empile les blocs pile à l'aplomb, enchaîne les combos, ne rate jamais l'alignement.",
+   "cls": "t-stack",
+   "icon": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 34 34\" fill=\"none\">\n            <rect x=\"7\" y=\"6\"  width=\"20\" height=\"6\" rx=\"1.4\" fill=\"#7fe9ff\"/>\n            <rect x=\"10\" y=\"14\" width=\"17\" height=\"6\" rx=\"1.4\" fill=\"#48cae4\"/>\n            <rect x=\"6\" y=\"22\" width=\"15\" height=\"6\" rx=\"1.4\" fill=\"#2d9fd4\"/>\n            </svg>"
+  },
+  {
+   "id": "bomber",
+   "name": "Néon Bombe",
+   "desc": "20 niveaux, pousse et lance tes bombes, élimine des ennemis de plus en plus retors.",
+   "cls": "t-bomber",
+   "icon": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 34 34\" fill=\"none\">\n            <circle cx=\"15\" cy=\"20\" r=\"9\" fill=\"#111\"/>\n            <circle cx=\"15\" cy=\"20\" r=\"9\" stroke=\"#ff2e6e\" stroke-width=\"1.6\"/>\n            <path d=\"M19 12 L23 7\" stroke=\"#ffb14e\" stroke-width=\"2\" stroke-linecap=\"round\"/>\n            <circle cx=\"24\" cy=\"6\" r=\"2.6\" fill=\"#ffd400\"/>\n            </svg>"
+  },
+  {
+   "id": "donjon",
+   "name": "Néon Donjon",
+   "desc": "Roguelike au tour par tour, donjon généré à chaque descente, monte de niveau en niveau.",
+   "cls": "t-donjon",
+   "icon": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 34 34\" fill=\"none\">\n            <rect x=\"4\" y=\"4\" width=\"26\" height=\"26\" fill=\"none\" stroke=\"#7fffb0\" stroke-width=\"1.4\" stroke-dasharray=\"2 3\"/>\n            <circle cx=\"17\" cy=\"17\" r=\"4\" fill=\"#7fffb0\"/>\n            <circle cx=\"9\" cy=\"10\" r=\"2.6\" fill=\"#ff2e6e\"/>\n            <circle cx=\"25\" cy=\"24\" r=\"2.6\" fill=\"#ff2e6e\"/>\n            </svg>"
+  },
+  {
+   "id": "combat-de-boss",
+   "name": "Combat de Boss",
+   "desc": "15 boss uniques, chacun avec ses attaques et sa stratégie. Esquive, tire, survis.",
+   "cls": "t-boss",
+   "icon": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 34 34\" fill=\"none\">\n            <circle cx=\"17\" cy=\"15\" r=\"10\" fill=\"#ff2ee0\"/>\n            <rect x=\"6\" y=\"27\" width=\"22\" height=\"3\" rx=\"1.4\" fill=\"#39f6ff\"/>\n            <rect x=\"6\" y=\"27\" width=\"15\" height=\"3\" rx=\"1.4\" fill=\"#ffd400\"/>\n            </svg>"
+  },
+  {
+   "id": "echecs",
+   "name": "Néon Échecs",
+   "desc": "Échecs complets (roque, en passant, promotion) contre une IA. Pièces dessinées maison.",
+   "cls": "t-echecs",
+   "icon": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 34 34\" fill=\"none\">\n            <rect x=\"4\" y=\"4\" width=\"26\" height=\"26\" fill=\"none\" stroke=\"#39f6ff\" stroke-width=\"1.2\"/>\n            <rect x=\"4\" y=\"4\" width=\"6.5\" height=\"6.5\" fill=\"#39f6ff\" fill-opacity=\"0.35\"/>\n            <rect x=\"17\" y=\"4\" width=\"6.5\" height=\"6.5\" fill=\"#39f6ff\" fill-opacity=\"0.35\"/>\n            <rect x=\"10.5\" y=\"10.5\" width=\"6.5\" height=\"6.5\" fill=\"#39f6ff\" fill-opacity=\"0.35\"/>\n            <rect x=\"23.5\" y=\"10.5\" width=\"6.5\" height=\"6.5\" fill=\"#39f6ff\" fill-opacity=\"0.35\"/>\n            <circle cx=\"17\" cy=\"20\" r=\"4.5\" fill=\"#fff\"/>\n            </svg>"
+  },
+  {
+   "id": "bataille-navale",
+   "name": "Bataille Navale",
+   "desc": "Grande grille, flotte de 7 navires, 3 niveaux d'IA (facile à difficile).",
+   "cls": "t-navale",
+   "icon": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 34 34\" fill=\"none\">\n            <path d=\"M5 22 Q17 28 29 22 L26 14 L8 14 Z\" fill=\"#7fe9ff\"/>\n            <rect x=\"15\" y=\"6\" width=\"4\" height=\"9\" fill=\"#48cae4\"/>\n            <path d=\"M4 24 Q17 30 30 24\" stroke=\"#2d9fd4\" stroke-width=\"1.4\" fill=\"none\"/>\n            </svg>"
+  },
+  {
+   "id": "echo",
+   "name": "Néon Écho",
+   "desc": "Puzzle-platformer à 20 niveaux : coopère avec le fantôme de ta tentative précédente.",
+   "cls": "t-echo",
+   "icon": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 34 34\" fill=\"none\">\n            <rect x=\"5\" y=\"24\" width=\"9\" height=\"8\" rx=\"1.4\" fill=\"#fff\"/>\n            <rect x=\"20\" y=\"24\" width=\"9\" height=\"8\" rx=\"1.4\" fill=\"#c86bff\" fill-opacity=\"0.55\"/>\n            <rect x=\"15\" y=\"6\" width=\"5\" height=\"14\" rx=\"1.4\" fill=\"#7fffb0\"/>\n            </svg>"
+  }
+ ]
+}

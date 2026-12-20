@@ -68,3 +68,11 @@ netlify/lib/store.mjs stockage + hachage
   chaque joueur. Les joueurs reçoivent les messages de l'admin en notification sur
   toutes les pages.
 - Stockage : comptes, présence et messages dans Netlify Blobs.
+
+## Ajouter un jeu (procédure)
+
+1. Crée `public/mon-jeu.html` (garde de connexion stricte après `<title>`, `<script src="auth.js"></script>`, balise `viewport`).
+2. Ajoute une entrée dans `public/games.json` : `id` (nom du fichier sans `.html`), `name`, `desc`, `icon` (SVG 34×34), et `color` (ex. `"#ff8800"`) ou `cls` (classe CSS existante).
+   Ajoute `"added": "AAAA-MM-JJ"` : une annonce « Nouveau jeu » apparaît automatiquement dans le fil des joueurs pendant 21 jours.
+3. `python3 tools/build_catalog.py` : régénère la grille et le compteur de jeux de l'accueil.
+4. `python3 tests/check.py` (cohérence, rapide) puis `python3 tests/smoke.py` et `python3 tests/mobile.py` (navigateur).

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>404 — Partie perdue · Arcade</title>
+<style>
+  :root{ --bg:#08080f; --panel:#12121f; --ink:#f0f2ff; --mute:#8189a8; --accent:#39ff9e; --pink:#ff2e88; --cyan:#23e7ff; }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{background:radial-gradient(ellipse at 50% 20%,#1a1030 0%,var(--bg) 65%);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;overflow:hidden}
+  .grid{position:fixed;inset:auto 0 0 0;height:45vh;background:linear-gradient(transparent,rgba(57,255,158,.07)),repeating-linear-gradient(90deg,rgba(57,255,158,.12) 0 1px,transparent 1px 60px),repeating-linear-gradient(0deg,rgba(57,255,158,.12) 0 1px,transparent 1px 40px);transform:perspective(300px) rotateX(55deg);transform-origin:bottom;pointer-events:none;opacity:.7}
+  main{position:relative;max-width:520px}
+  .code{font-size:clamp(84px,24vw,160px);font-weight:900;letter-spacing:.06em;line-height:1;color:var(--ink);text-shadow:0 0 18px var(--pink),0 0 42px var(--pink),3px 0 var(--cyan),-3px 0 var(--pink);animation:glitch 3.2s infinite steps(1)}
+  @keyframes glitch{0%,92%,100%{transform:none}93%{transform:translate(-4px,2px)}95%{transform:translate(5px,-2px)}97%{transform:translate(-2px,0)}}
+  h1{margin:14px 0 8px;font-size:clamp(20px,5vw,28px);letter-spacing:.04em}
+  p{color:var(--mute);line-height:1.5;margin-bottom:22px}
+  .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  a.btn{display:inline-block;padding:12px 22px;border-radius:12px;font-weight:700;text-decoration:none;color:#06140d;background:var(--accent);box-shadow:0 4px 0 #1f9c64;transition:transform .08s}
+  a.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #1f9c64}
+  a.ghost{background:transparent;color:var(--ink);border:2px solid rgba(255,255,255,.2);box-shadow:none}
+  .coin{font-size:13px;letter-spacing:.3em;color:var(--accent);margin-top:26px;animation:blink 1.1s infinite}
+  @keyframes blink{50%{opacity:.15}}
+  @media (prefers-reduced-motion:reduce){ .code,.coin{animation:none} }
+</style>
+</head>
+<body>
+<div class="grid"></div>
+<main>
+  <div class="code">404</div>
+  <h1>Partie perdue !</h1>
+  <p>Cette page n'existe pas (ou plus). Le lien est peut-être erroné, ou le jeu a changé d'adresse.</p>
+  <div class="row">
+    <a class="btn" href="/index.html">🕹 Retour à l'arcade</a>
+    <a class="btn ghost" href="javascript:history.back()">← Page précédente</a>
+  </div>
+  <div class="coin">INSÉRER UNE PIÈCE POUR REJOUER</div>
+</main>
+</body>
+</html>

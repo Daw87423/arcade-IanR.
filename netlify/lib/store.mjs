@@ -16,6 +16,8 @@ export const presenceStore = () => getStore('presence');
 export const messagesStore = () => getStore('messages');
 export const worldStore = () => getStore('world');
 export const newsStore = () => getStore('news');
+export const resetsStore = () => getStore('resets');
+export const limitStore = () => getStore('ratelimit');
 export const NEWS_KEY = 'feed';
 
 // --- Mots de passe (scrypt + sel) ---
@@ -40,3 +42,18 @@ export function json(data, status = 200) {
 }
 export async function getUser(key) { return await usersStore().get(key, { type: 'json' }); }
 export async function readBody(req) { try { return await req.json(); } catch { return {}; } }
+
+// --- Limitation d'essais (par clé, fenêtre glissante simple) ---
+export function clientIp(req) {
+  return (req.headers.get('x-nf-client-connection-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0] || 'inconnu').trim();
+}
+export async function hitLimit(key, max, windowMs) {
+  const ls = limitStore(), now = Date.now();
+  let rec = null;
+  try { rec = await ls.get(key, { type: 'json' }); } catch (e) {}
+  if (!rec || now - rec.t > windowMs) rec = { n: 0, t: now };
+  rec.n += 1;
+  try { await ls.setJSON(key, rec); } catch (e) {}
+  return rec.n > max;
+}
+export async function clearLimit(key) { try { await limitStore().delete(key); } catch (e) {} }

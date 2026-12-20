@@ -1,4 +1,4 @@
-import { sessionsStore, usersStore, presenceStore, messagesStore, json, readBody, ADMIN_KEY } from '../lib/store.mjs';
+import { sessionsStore, usersStore, presenceStore, messagesStore, resetsStore, json, readBody, ADMIN_KEY } from '../lib/store.mjs';
 
 export default async (req) => {
   if (req.method !== 'POST') return json({ error: 'Méthode non autorisée' }, 405);
@@ -27,5 +27,10 @@ export default async (req) => {
     });
   }
   users.sort((a, b) => (b.online - a.online) || (b.unread - a.unread) || a.name.localeCompare(b.name));
-  return json({ users });
+  const resets = [];
+  try {
+    const rs = resetsStore(); const { blobs: rb } = await rs.list();
+    for (const b of rb) { const r = await rs.get(b.key, { type: 'json' }); if (r) resets.push({ key: b.key, name: r.name, ts: r.ts }); }
+  } catch (e) {}
+  return json({ users, resets });
 };

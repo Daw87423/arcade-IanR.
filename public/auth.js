@@ -34,14 +34,15 @@
       try {
         const r = await fetch('/api/' + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
         let d = {}; try { d = await r.json(); } catch (_) {}
-        return { ok: r.ok, data: d };
-      } catch (e) { return { ok: false, data: { error: 'Connexion au serveur impossible.' } }; }
+        return { ok: r.ok, status: r.status, data: d };
+      } catch (e) { return { ok: false, status: 0, data: { error: 'Connexion au serveur impossible.' } }; }
     },
     async loadBest(game) {
       const t = this.token();
       if (!t) { location.replace('index.html'); return 0; }
-      const { ok, data } = await this.api('score', { token: t, game, score: 0 });
-      if (!ok) { this.clear(); location.replace('index.html'); return 0; }
+      const { ok, status, data } = await this.api('score', { token: t, game, score: 0 });
+      if (!ok && (status === 401 || status === 403)) { this.clear(); location.replace('index.html'); return 0; }
+      if (!ok) { showToast('Connexion', 'Serveur injoignable : ton record n’a pas pu être chargé. Tu peux quand même jouer.'); return 0; }
       return (data && data.best) || 0;
     },
     async saveBest(game, score) {
@@ -76,4 +77,53 @@
   };
   window.Arcade = Arcade;
   if (Arcade.token() && !localStorage.getItem('arcade_isadmin')) Arcade.startHeartbeat();
+
+  // ---------- Écran de chargement, bouton plein écran, bandeau hors-ligne ----------
+  try {
+    const page = location.pathname.split('/').pop() || 'index.html';
+    const isHome = page === 'index.html' || page === '';
+    const css = document.createElement('style');
+    css.textContent = '#arcLoad{position:fixed;inset:0;z-index:100000;background:radial-gradient(ellipse at 50% 30%,#1a1030 0%,#08080f 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .4s}'
+      + '#arcLoad.out{opacity:0;pointer-events:none}'
+      + '#arcLoad b{font:900 34px system-ui,sans-serif;letter-spacing:.3em;color:#f0f2ff;text-shadow:0 0 14px #39ff9e,0 0 34px #39ff9e;padding-left:.3em}'
+      + '#arcLoad i{display:block;width:min(220px,60vw);height:6px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;position:relative}'
+      + '#arcLoad i::after{content:"";position:absolute;top:0;bottom:0;width:40%;border-radius:4px;background:#39ff9e;box-shadow:0 0 10px #39ff9e;animation:arcBar 1s infinite ease-in-out}'
+      + '@keyframes arcBar{0%{left:-40%}100%{left:100%}}'
+      + '#arcLoad small{font:12px system-ui,sans-serif;letter-spacing:.2em;color:#8189a8}'
+      + '#arcFs{position:fixed;top:6px;right:6px;z-index:9000;width:32px;height:32px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(10,12,24,.55);color:#fff;font-size:16px;line-height:1;cursor:pointer;opacity:.4;display:flex;align-items:center;justify-content:center;padding:0}'
+      + '#arcFs:hover,#arcFs:focus{opacity:1}'
+      + '#arcOff{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:100001;background:#2a1220;border:1px solid #ff5a5f;color:#ffd6d8;padding:9px 16px;border-radius:12px;font:600 13px system-ui,sans-serif;display:none;box-shadow:0 6px 24px rgba(0,0,0,.5)}';
+    document.head.appendChild(css);
+
+    if (!window.NO_LOADER) {
+      const ld = document.createElement('div');
+      ld.id = 'arcLoad';
+      ld.innerHTML = '<b>ARCADE</b><i></i><small>CHARGEMENT…</small>';
+      document.documentElement.appendChild(ld);
+      const t0 = performance.now();
+      let gone = false;
+      const hide = () => { if (gone) return; gone = true; setTimeout(() => { ld.classList.add('out'); setTimeout(() => ld.remove(), 450); }, Math.max(0, 350 - (performance.now() - t0))); };
+      if (document.readyState === 'complete') hide(); else window.addEventListener('load', hide);
+      setTimeout(hide, 8000); // filet de sécurité
+    }
+
+    const canFs = document.fullscreenEnabled && !isHome && !window.NO_FS_BTN;
+    if (canFs) {
+      const mk = () => {
+        if (document.getElementById('fsBtn') || document.getElementById('arcFs')) return;
+        const b = document.createElement('button');
+        b.id = 'arcFs'; b.type = 'button'; b.title = 'Plein écran'; b.setAttribute('aria-label', 'Plein écran'); b.textContent = '⛶';
+        b.addEventListener('click', () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (_) {} b.blur(); });
+        document.body.appendChild(b);
+      };
+      if (document.body) mk(); else document.addEventListener('DOMContentLoaded', mk);
+    }
+
+    const off = document.createElement('div');
+    off.id = 'arcOff'; off.textContent = '📡 Connexion perdue — ta partie continue, mais les scores ne seront pas enregistrés.';
+    const addOff = () => document.body.appendChild(off);
+    if (document.body) addOff(); else document.addEventListener('DOMContentLoaded', addOff);
+    const sync = () => { off.style.display = navigator.onLine ? 'none' : 'block'; };
+    window.addEventListener('offline', sync); window.addEventListener('online', sync); sync();
+  } catch (_) {}
 })();

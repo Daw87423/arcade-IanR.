@@ -1,5 +1,5 @@
 import {
-  sessionsStore, verifyPassword, newToken, json, getUser, readBody,
+  sessionsStore, verifyPassword, newToken, json, getUser, readBody, clientIp, hitLimit, clearLimit,
 } from '../lib/store.mjs';
 
 /**
@@ -15,11 +15,15 @@ export default async (req) => {
 
   const key = String(id).trim().toLowerCase();
 
+  const lk = 'login:' + clientIp(req) + ':' + key;
+  if (await hitLimit(lk, 8, 10 * 60 * 1000)) return json({ error: 'Trop d’essais. Réessaie dans 10 minutes.' }, 429);
+
   const user = await getUser(key);
   if (!user || !verifyPassword(String(password), user.salt, user.hash)) {
     return json({ error: 'Identifiant ou mot de passe incorrect.' }, 401);
   }
+  await clearLimit(lk);
   const token = newToken();
   await sessionsStore().set(token, key);
-  return json({ token, name: user.name, admin: false });
+  return json({ token, name: user.name, admin: false, mustChange: !!user.mustChange });
 };

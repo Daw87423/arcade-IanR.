@@ -1,4 +1,4 @@
-import { sessionsStore, usersStore, presenceStore, messagesStore, json, readBody } from '../lib/store.mjs';
+import { sessionsStore, usersStore, presenceStore, messagesStore, json, readBody, getUser, hashPassword, verifyPassword } from '../lib/store.mjs';
 
 async function getThread(ms, key) {
   try { return (await ms.get(key, { type: 'json' })) || []; } catch (e) { return []; }
@@ -21,6 +21,16 @@ export default async (req) => {
     try { await presenceStore().delete(key); } catch (e) {}
     try { await ms.delete(key); } catch (e) {}
     try { await sessionsStore().delete(token); } catch (e) {}
+    return json({ ok: true });
+  }
+
+  if (action === 'password') {
+    const u = await getUser(key); if (!u) return json({ error: 'Compte introuvable.' }, 404);
+    const oldPw = String(body.old || ''), np = String(body.newPassword || '');
+    if (!verifyPassword(oldPw, u.salt, u.hash)) return json({ error: 'Mot de passe actuel incorrect.' }, 401);
+    if (np.length < 4) return json({ error: 'Nouveau mot de passe : 4 caractères minimum.' }, 400);
+    const { salt, hash } = hashPassword(np);
+    await us.setJSON(key, { ...u, salt, hash, mustChange: false });
     return json({ ok: true });
   }
 

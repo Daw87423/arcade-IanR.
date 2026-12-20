@@ -212,6 +212,8 @@ function loop(){update();render();requestAnimationFrame(loop);}
 cube={y:groundY-S,prevY:groundY-S,vy:0,grounded:true,rot:0};obs=[];parts=[];speed=5;dist=0;
 loop();
 if(window.Arcade)Arcade.loadBest('geometrydash').then(b=>{if(b&&b>best)best=b;}).catch(()=>{});
+
+Arcade.onHide(()=>{ if(running&&!dead)paused=true; });
 </script>
 </body>
 </html>

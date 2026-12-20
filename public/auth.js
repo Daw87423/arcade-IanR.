@@ -14,6 +14,17 @@
     }
     return h;
   }
+  // Bandeau « serveur injoignable » (apparaît seulement si le navigateur est en ligne mais que le serveur ne répond pas)
+  let netTimer = null;
+  function netBanner(show) {
+    let b = document.getElementById('arcNet');
+    if (!show) { if (b) { b.remove(); } clearTimeout(netTimer); netTimer = null; return; }
+    if (b || !document.body) return;
+    b = document.createElement('div'); b.id = 'arcNet'; b.setAttribute('role', 'status');
+    b.style.cssText = 'position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:100001;background:#2a1220;border:1px solid #ff5a5f;color:#ffd6d8;padding:9px 16px;border-radius:12px;font:600 13px system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:92vw;text-align:center';
+    b.textContent = 'Serveur injoignable — on réessaie automatiquement. Tu peux continuer à jouer.';
+    document.body.appendChild(b);
+  }
   function esc(s){ return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
   function showToast(title, text) {
     const t = document.createElement('div');
@@ -34,8 +45,14 @@
       try {
         const r = await fetch('/api/' + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
         let d = {}; try { d = await r.json(); } catch (_) {}
+        if (r.status >= 500) { if (navigator.onLine !== false) netBanner(true); } else netBanner(false);
+        // session expirée ou supprimée (ex. mot de passe changé ailleurs) : retour à l'écran de connexion
+        if (r.status === 401 && d && d.error === 'Session invalide' && !/(^|\/)(index\.html)?$/.test(location.pathname)) { this.clear(); location.replace('index.html'); }
         return { ok: r.ok, status: r.status, data: d };
-      } catch (e) { return { ok: false, status: 0, data: { error: 'Connexion au serveur impossible.' } }; }
+      } catch (e) {
+        if (navigator.onLine !== false) { netBanner(true); clearTimeout(netTimer); netTimer = setTimeout(() => netBanner(false), 20000); }
+        return { ok: false, status: 0, data: { error: 'Connexion au serveur impossible.' } };
+      }
     },
     async loadBest(game) {
       const t = this.token();
@@ -78,6 +95,11 @@
   /* Croix directionnelle + boutons d'action à l'écran (téléphones/tablettes seulement).
      Arcade.touchPad({ up:'w', down:'s', left:'a', right:'d', repeat:150, buttons:[{label:'💣', key:' '}] })
      Elle simule des touches clavier : le jeu n'a rien d'autre à gérer. */
+  /* Arcade.onHide(fn) : appelle fn quand l'onglet est masqué ou que le téléphone se verrouille (pour mettre en pause). */
+  Arcade.onHide = function (fn) {
+    const h = () => { if (document.hidden) { try { fn(); } catch (_) {} } };
+    document.addEventListener('visibilitychange', h); addEventListener('pagehide', () => { try { fn(); } catch (_) {} });
+  };
   Arcade.touchPad = function (o) {
     if (!window.matchMedia || !matchMedia('(pointer:coarse)').matches || document.getElementById('arcPad')) return;
     const st = document.createElement('style');
@@ -159,4 +181,31 @@
     const sync = () => { off.style.display = navigator.onLine ? 'none' : 'block'; };
     window.addEventListener('offline', sync); window.addEventListener('online', sync); sync();
   } catch (_) {}
+
+  /* Détection d'une nouvelle version du site après un déploiement (comparaison de l'empreinte d'auth.js). */
+  (function () {
+    let base = null, shown = false;
+    const sig = r => r.headers.get('etag') || r.headers.get('last-modified') || null;
+    const check = async () => {
+      if (shown || document.hidden || navigator.onLine === false) return;
+      try {
+        const r = await fetch('auth.js', { method: 'HEAD', cache: 'no-store' }); if (!r.ok) return;
+        const v = sig(r); if (!v) return;
+        if (base === null) { base = v; return; }
+        if (v !== base) {
+          shown = true;
+          const b = document.createElement('div'); b.id = 'arcNew';
+          b.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:100000;background:#10202a;border:1px solid #39ff9e;color:#d8fff0;padding:9px 12px 9px 16px;border-radius:12px;font:600 13px system-ui,sans-serif;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.5)';
+          b.innerHTML = '<span>Nouvelle version disponible</span>';
+          const go = document.createElement('button'); go.textContent = 'Recharger'; go.style.cssText = 'background:#39ff9e;color:#04120b;border:0;border-radius:8px;padding:6px 12px;font:700 13px system-ui,sans-serif;cursor:pointer';
+          go.onclick = () => location.reload();
+          const x = document.createElement('button'); x.textContent = '×'; x.setAttribute('aria-label', 'Fermer'); x.style.cssText = 'background:none;border:0;color:#9fb;font-size:18px;cursor:pointer';
+          x.onclick = () => b.remove();
+          b.appendChild(go); b.appendChild(x); document.body.appendChild(b);
+        }
+      } catch (_) {}
+    };
+    check(); setInterval(check, 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  })();
 })();

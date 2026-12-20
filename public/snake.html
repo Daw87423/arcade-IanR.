@@ -171,6 +171,8 @@ cv.addEventListener('touchend',e=>{
 });
 document.getElementById('play').onclick=startGame;
 reset(); draw();
+
+Arcade.onHide(()=>{ if(running)paused=true; });
 </script>
 </body>
 </html>

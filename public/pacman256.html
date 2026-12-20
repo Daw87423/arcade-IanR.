@@ -373,6 +373,8 @@ player={px:ccx(5),py:ccy(6),dir:{x:0,y:0},want:{x:0,y:0},speed:2.45,mouth:0.3,ce
 ghosts=[];effects=[];fireTiles=new Map();tornado=null;cam=player.py-H*0.55;score=0;depthBest=6;
 powerT=0;mult=1;multT=0;chain=0;weapon=null;weaponT=0;weaponLvl=0;msgT=0;pelletScore=10;
 loop();
-if(window.Arcade)Arcade.loadBest('pacman256').then(b=>{if(b&&b>best)best=b;}).catch(()=>{});</script>
+if(window.Arcade)Arcade.loadBest('pacman256').then(b=>{if(b&&b>best)best=b;}).catch(()=>{});
+Arcade.onHide(()=>{ if(alive&&!over)paused=true; });
+</script>
 </body>
 </html>

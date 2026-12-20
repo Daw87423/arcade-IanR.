@@ -180,6 +180,8 @@ function render(){
 }
 function loop(){update();render();requestAnimationFrame(loop);}
 left=newPaddle(MARGIN);right=newPaddle(W-MARGIN-PADDLE_W);resetBall();loop();
+
+Arcade.onHide(()=>{ if(running&&!over)paused=true; });
 </script>
 </body>
 </html>

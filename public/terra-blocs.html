@@ -1901,7 +1901,9 @@ function openInv(){ openPanel('inv'); }
 function closeInv(){
  if(!G.invOpen) return; G.invOpen=false; show('inv',false); if(touch.on) $('touch').style.display='block'; else { try{ canvas.requestPointerLock(); }catch(e){} }
 }
-function syncFlyBtn(){ const on=G.mode==='creatif'; $('bFly').classList.toggle('hidden',!(touch.on&&on)); $('bDown').classList.toggle('hidden',!(touch.on&&on&&G.fly)); $('bFly').classList.toggle('on',G.fly); }
+/* Vol : toujours en créatif ; dans un monde nommé « Ian », aussi en aventure */
+function canFly(){ return G.mode==='creatif'||String(G.wname||'').trim().toLowerCase()==='ian'; }
+function syncFlyBtn(){ const on=canFly(); $('bFly').classList.toggle('hidden',!(touch.on&&on)); $('bDown').classList.toggle('hidden',!(touch.on&&on&&G.fly)); $('bFly').classList.toggle('on',G.fly); }
 function helpHtml(){ return touch.on||isTouch
  ? 'Pose le pouce à gauche : joystick · Glisse à droite : regarder · ⛏ maintenir : miner / bander l\'arc · ▣ : poser, ouvrir, utiliser (maintenir : poser en série) · ⤒ : sauter · 🧱 : poser contre un établi/coffre · 🎒 : inventaire · ⛶ : plein écran'
  : 'ZQSD/WASD ou flèches : bouger · Souris : regarder · Clic gauche : miner · Clic droit : poser / ouvrir établi et four · Espace : sauter · Maj : courir · 1-9 / molette : choisir un emplacement · X : inventaire · Double-saut : voler (créatif) · Échap : pause · F2 : capture d\'écran'; }
@@ -2086,7 +2088,7 @@ document.addEventListener('keydown',e=>{
  if(e.code==='KeyX'&&!e.repeat){ openInv(); return; }
  if(['Space','ArrowUp','ArrowDown'].includes(e.code)) e.preventDefault();
  if(e.repeat) return; keys[e.code]=true;
- if(e.code==='Space'&&G.mode==='creatif'){ const n=performance.now(); if(n-G.lastJump<300){ G.fly=!G.fly; G.vel.y=0; syncFlyBtn(); toast(G.fly?'Vol activé':'Vol désactivé'); } G.lastJump=n; }
+ if(e.code==='Space'&&canFly()){ const n=performance.now(); if(n-G.lastJump<300){ G.fly=!G.fly; G.vel.y=0; syncFlyBtn(); toast(G.fly?'Vol activé':'Vol désactivé'); } G.lastJump=n; }
  if(e.code.startsWith('Digit')){ const n=+e.code.slice(5); if(n>=1&&n<=9) selectSlot(n-1); }
 });
 document.addEventListener('keyup',e=>{ keys[e.code]=false; });
@@ -2115,7 +2117,7 @@ function buzz(ms){ try{ if(touch.on&&S.vib!==false&&navigator.vibrate) navigator
  $('bPlace').addEventListener('pointerdown',e=>{ e.preventDefault(); try{ $('bPlace').setPointerCapture(e.pointerId); }catch(_){} $('bPlace').classList.add('on'); buzz(15); placeBlock();
   stopRep(); rt=setTimeout(()=>{ ri=setInterval(()=>{ const id=G.bar[G.sel]; if(!G.running||G.paused||G.invOpen||!(id&&B[id])) return; placeBlock(); },230); },420); });
  $('bPlace').addEventListener('pointerup',stopRep); $('bPlace').addEventListener('pointercancel',stopRep);
- $('bFly').addEventListener('pointerdown',e=>{ e.preventDefault(); G.fly=!G.fly; G.vel.y=0; syncFlyBtn(); buzz(15); });
+ $('bFly').addEventListener('pointerdown',e=>{ e.preventDefault(); if(!canFly()) return; G.fly=!G.fly; G.vel.y=0; syncFlyBtn(); buzz(15); });
  $('bSneak').addEventListener('pointerdown',e=>{ e.preventDefault(); touch.sneak=!touch.sneak; $('bSneak').classList.toggle('on',touch.sneak); toast(touch.sneak?'Mode « poser contre » : toucher un établi, un coffre ou une porte pose le bloc au lieu de l\'ouvrir':'Mode normal'); buzz(15); });
  $('fsBtn').addEventListener('click',()=>{ try{ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }catch(e){} });
  let lid=null,lx=0,ly=0;
@@ -2609,7 +2611,7 @@ function frame(now){
 }
 // monde de décor derrière le menu
 (function(){ loadSettings(); applySettings(); G.seed=4242; generate(4242); relightRegion(0,0,WX-1,WZ-1); G.t=.2; refreshMenu(); requestAnimationFrame(frame); })();
-window.TB={attackDamage,toggleDoor,setTarget:t=>{target=t},drops,dropItem,updateDrops,dropAll,hurt,renderHearts,revive,canCraft,repairTool,MAXHP,enterPhoto,exitPhoto,capture,sleepBed,firstFree,readSave,slotKey,updatePhoto,W,FL,LQ,liqProc,updateLiquids,wake,CHESTKIND,lootFor,getChest,chestMove,updateWeather,decorate,trySpawnRochard,trySpawnDay,solidAt,mobs,MOBS,spawnMob,updateMobs,updateMob,mobTarget,mobAttack,purgeMobs,spawnInitial,trySpawnSurface,trySpawnCave,setMouse:(b,v)=>{mouseDown[b]=v;},RECIPES,SMELT,IT,ALLIDS,relightRegion,LT,lightAt,doCraft,smelt,openPanel,renderPanel,giveItem,takeItem,useTool,nameOf,itemIcon,S,openInv,closeInv,buildInv,pickInv,giveBlock,streamChunks,chunks,BIOMES,BM,HM,biomeCounts,biomeOf,ridgeOf,respawn,G,world,get,B,breakBlock,placeBlock,raycast,setBlock,collides,physicsStep,updatePlayer,startWorld,generate,buildChunkData,heldUse,stockFor,fishState:()=>fishing,writeSave,storageUsed,warnStorage,keys,saveGame,mountHorse,dismount,rideInput,addSaddle,applyCoat,exportWorld,importWorld,validSave,touch,isShift,buzz,SPAW,ENM,ENCH,doEnchant,enchOptions,updateSpawners,buildExtras,tryGolem,spawnGolem,hostileNear,roleOf,renderFood,updateHunger,mobLife,mateSeek,fishUse,updateFishing,BREED,leashInteract,unleash,npcHurt,isBed2,BD,equipArmor,unequipArmor,armorRed,arrows,shootArrow,updateArrows,updateCrops,npcs,MERCH,TRADES,doTrade,boxesOf,NEWITEMS,updateNpcs,wearArmor,repairArmor,placeLadder,get target(){return target;}};
+window.TB={attackDamage,toggleDoor,setTarget:t=>{target=t},drops,dropItem,updateDrops,dropAll,hurt,renderHearts,revive,canCraft,repairTool,MAXHP,enterPhoto,exitPhoto,capture,sleepBed,firstFree,readSave,slotKey,updatePhoto,W,FL,LQ,liqProc,updateLiquids,wake,CHESTKIND,lootFor,getChest,chestMove,updateWeather,decorate,trySpawnRochard,trySpawnDay,solidAt,mobs,MOBS,spawnMob,updateMobs,updateMob,mobTarget,mobAttack,purgeMobs,spawnInitial,trySpawnSurface,trySpawnCave,setMouse:(b,v)=>{mouseDown[b]=v;},RECIPES,SMELT,IT,ALLIDS,relightRegion,LT,lightAt,doCraft,smelt,openPanel,renderPanel,giveItem,takeItem,useTool,nameOf,itemIcon,S,openInv,closeInv,buildInv,pickInv,giveBlock,streamChunks,chunks,BIOMES,BM,HM,biomeCounts,biomeOf,ridgeOf,respawn,G,world,get,B,breakBlock,placeBlock,raycast,setBlock,collides,physicsStep,updatePlayer,startWorld,generate,buildChunkData,heldUse,stockFor,fishState:()=>fishing,canFly,writeSave,storageUsed,warnStorage,keys,saveGame,mountHorse,dismount,rideInput,addSaddle,applyCoat,exportWorld,importWorld,validSave,touch,isShift,buzz,SPAW,ENM,ENCH,doEnchant,enchOptions,updateSpawners,buildExtras,tryGolem,spawnGolem,hostileNear,roleOf,renderFood,updateHunger,mobLife,mateSeek,fishUse,updateFishing,BREED,leashInteract,unleash,npcHurt,isBed2,BD,equipArmor,unequipArmor,armorRed,arrows,shootArrow,updateArrows,updateCrops,npcs,MERCH,TRADES,doTrade,boxesOf,NEWITEMS,updateNpcs,wearArmor,repairArmor,placeLadder,get target(){return target;}};
 </script>
 </body>
 </html>

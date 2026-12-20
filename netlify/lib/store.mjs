@@ -10,14 +10,14 @@ export const ADMIN_CODE = process.env.ADMIN_CODE || '';
 export const ADMIN_KEY = '__admin__'; // valeur sentinelle stockée dans la session admin
 
 // --- Stores Netlify Blobs ---
-export const usersStore = () => getStore('users');
-export const sessionsStore = () => getStore('sessions');
+export const usersStore = () => getStore({ name: 'users', consistency: 'strong' });
+export const sessionsStore = () => getStore({ name: 'sessions', consistency: 'strong' });
 export const presenceStore = () => getStore('presence');
 export const messagesStore = () => getStore('messages');
 export const worldStore = () => getStore('world');
 export const newsStore = () => getStore('news');
-export const resetsStore = () => getStore('resets');
-export const limitStore = () => getStore('ratelimit');
+export const resetsStore = () => getStore({ name: 'resets', consistency: 'strong' });
+export const limitStore = () => getStore({ name: 'ratelimit', consistency: 'strong' });
 export const NEWS_KEY = 'feed';
 
 // --- Mots de passe (scrypt + sel) ---

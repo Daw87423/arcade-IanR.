@@ -3,7 +3,7 @@ import { usersStore, json, readBody, getSession, hitLimit } from '../lib/store.m
 export default async (req) => {
   if (req.method !== 'POST') return json({ error: 'Méthode non autorisée' }, 405);
 
-  const { token, game, score } = await readBody(req);
+  const { token, game, score, open } = await readBody(req);
   if (!token) return json({ error: 'Non authentifié' }, 401);
 
   const key = await getSession(token);
@@ -28,6 +28,10 @@ export default async (req) => {
     // plafond de plausibilité : jamais au-dessus de 10 millions, ni plus de 20 fois l'ancien record (au moins 200 000 autorisés)
     const cap = Math.min(10_000_000, Math.max(200_000, prev * 20));
     if (!Number.isFinite(s) || s < 0 || s > cap) return json({ error: 'Score refusé.', best: prev, scores: user.scores, name: user.name }, 400);
+    if (open === true) { // ouverture de la page du jeu : compte une partie lancée
+      user.plays = user.plays || {};
+      if (user.plays[game] != null || Object.keys(user.plays).length < 80) { user.plays[game] = Math.min(1e6, (user.plays[game] || 0) + 1); changed = true; }
+    }
     if (s > prev && (user.scores[game] != null || Object.keys(user.scores).length < 60)) {
       user.scores[game] = s;
       changed = true;
@@ -35,5 +39,5 @@ export default async (req) => {
   }
   if (changed) await usersStore().setJSON(key, user);
 
-  return json({ best: game ? (user.scores[game] || 0) : 0, scores: user.scores, name: user.name });
+  return json({ best: game ? (user.scores[game] || 0) : 0, scores: user.scores, plays: user.plays || {}, name: user.name });
 };

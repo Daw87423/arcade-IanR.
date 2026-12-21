@@ -7,8 +7,9 @@ P=root+'/public/index.html'
 def tile(g):
     style=' style="--c:%s"'%g['color'] if g.get('color') else ''
     cls=('tile '+g['cls']) if g.get('cls') else 'tile'
-    return ('      <a class="%s" href="%s.html"%s>\n        <div class="ic">\n          %s\n        </div>\n'
-            '        <div class="tx"><div class="nm">%s</div>\n          <div class="ds">%s</div></div>\n        <div class="go">&rarr;</div>\n      </a>\n')%(cls,g['id'],style,g['icon'],g['name'],g['desc'])
+    cats=' '.join(g.get('cat',[]))
+    return ('      <a class="%s" href="%s.html" data-id="%s" data-cat="%s"%s>\n        <div class="ic">\n          %s\n        </div>\n'
+            '        <div class="tx"><div class="nm">%s</div>\n          <div class="ds">%s</div></div>\n        <button type="button" class="fav" data-fav="%s" aria-label="Mettre en favori">&#9734;</button>\n        <div class="go">&rarr;</div>\n      </a>\n')%(cls,g['id'],g['id'],cats,style,g['icon'],g['name'],g['desc'],g['id'])
 def build(src):
     games=json.load(open(root+'/public/games.json',encoding='utf-8'))['games']
     grid='\n'.join(tile(g) for g in games).rstrip('\n')

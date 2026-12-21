@@ -65,6 +65,34 @@ footer{text-align:center;color:var(--mute);font-family:'Space Mono',monospace;fo
 .userbar{display:flex;align-items:center;justify-content:space-between;gap:12px;
   background:rgba(18,18,31,.72);border:1px solid var(--line);border-radius:14px;
   padding:12px 16px;margin-bottom:18px}
+/* --- accueil : barre d'outils, favoris, récents, fenêtres --- */
+.ub-right{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.ubtn:hover{border-color:var(--snake);color:var(--snake)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+.chip{cursor:pointer;font:700 13px inherit;font-family:inherit;color:var(--mute);background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 13px}
+.chip.on{color:#04120b;background:var(--snake);border-color:var(--snake)}
+.chip:hover:not(.on){color:var(--ink);border-color:rgba(255,255,255,.3)}
+.chip.rnd{margin-left:auto;color:var(--ink);border-color:rgba(255,255,255,.28)}
+.sec-h{font-weight:700;font-size:13px;color:var(--mute);margin:4px 0 8px;letter-spacing:.04em;text-transform:uppercase}
+.recent{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.recent a{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-weight:700;font-size:13px;border:1px solid var(--line);border-radius:12px;padding:6px 12px 6px 8px;background:rgba(18,18,31,.72)}
+.recent a svg{width:22px;height:22px}
+.tile{position:relative}
+.tile.hide{display:none}
+.fav{position:absolute;top:8px;right:10px;z-index:2;background:transparent;border:0;color:var(--mute);font-size:20px;line-height:1;cursor:pointer;padding:4px 6px}
+.fav.on{color:#ffd84d;text-shadow:0 0 8px rgba(255,216,77,.6)}
+.empty-f{color:var(--mute);font-size:14px;padding:18px 4px;display:none}
+.wide{max-width:520px;max-height:86vh;overflow:auto}
+.lb-g{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.lb-g b{font-size:14px}.lb-g small{color:var(--mute);font-weight:600}
+.lb-r{display:flex;justify-content:space-between;font-family:'Space Mono',monospace;font-size:14px;padding:3px 0}
+.lb-r.me{color:var(--snake);font-weight:700}
+.pf-r{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:7px 0;font-size:14px}
+.pf-r span:last-child{font-family:'Space Mono',monospace;text-align:right}
+.pf-big{display:flex;gap:10px;margin:6px 0 14px}.pf-big div{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.pf-big b{display:block;font-size:22px;font-family:'Space Mono',monospace}
+.st-r{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.st-r select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}
 .userbar .who{font-size:14px;color:var(--mute)} .userbar .who b{color:var(--ink)}
 .logout{cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;color:var(--ink);
   background:transparent;border:1px solid var(--line);border-radius:10px;padding:9px 16px;transition:.18s}
@@ -196,6 +224,24 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
 </div>
 
 <!-- Fenêtre : mot de passe oublié -->
+<div class="modal" id="rankModal"><div class="modal-card wide">
+  <button class="modal-close" data-close="rankModal" aria-label="Fermer">&times;</button>
+  <div class="modal-title">🏆 Classements</div>
+  <div id="rankBody" style="font-size:14px;color:var(--mute)">Chargement…</div>
+</div></div>
+<div class="modal" id="profileModal"><div class="modal-card wide">
+  <button class="modal-close" data-close="profileModal" aria-label="Fermer">&times;</button>
+  <div class="modal-title">👤 Profil de <span id="pfName"></span></div>
+  <div id="profileBody" style="font-size:14px;color:var(--mute)">Chargement…</div>
+</div></div>
+<div class="modal" id="settingsModal"><div class="modal-card wide">
+  <button class="modal-close" data-close="settingsModal" aria-label="Fermer">&times;</button>
+  <div class="modal-title">⚙️ Réglages</div>
+  <div class="st-r"><span>🔊 Son dans les jeux</span><select id="stSound"><option value="1">Activé</option><option value="0">Coupé</option></select></div>
+  <div class="st-r"><span>✨ Effets lumineux<br><small style="color:var(--mute)">Moins de lueurs et d'animations</small></span><select id="stFx"><option value="1">Normaux</option><option value="0">Réduits</option></select></div>
+  <div class="st-r"><span>👆 Taille des boutons tactiles</span><select id="stSize"><option value="S">Petits</option><option value="M">Moyens</option><option value="L">Grands</option></select></div>
+  <p style="color:var(--mute);font-size:12px;margin-top:12px">S'applique à la prochaine ouverture d'un jeu. Terra Blocs a aussi ses propres réglages dans son menu pause.</p>
+</div></div>
 <div class="modal" id="forgotModal">
   <div class="modal-card">
     <button class="modal-close" data-close="forgotModal" aria-label="Fermer">&times;</button>
@@ -273,7 +319,12 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
   <div id="app" style="display:none">
     <div class="userbar">
       <div class="who">Connecté : <b id="who"></b></div>
-      <button class="logout" id="logout">Déconnexion</button>
+      <div class="ub-right">
+        <button class="logout ubtn" id="btnRank">🏆 Classements</button>
+        <button class="logout ubtn" id="btnProfile">👤 Profil</button>
+        <button class="logout ubtn" id="btnSettings">⚙️ Réglages</button>
+        <button class="logout" id="logout">Déconnexion</button>
+      </div>
     </div>
 
     <div class="panel news-panel">
@@ -281,9 +332,20 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
       <ul class="news-list" id="newsListPlayer"></ul>
     </div>
 
+    <div id="recentBox" style="display:none"><div class="sec-h">Repris récemment</div><div class="recent" id="recentRow"></div></div>
+    <div class="toolbar" id="chips">
+      <button class="chip on" data-f="all">Tous</button>
+      <button class="chip" data-f="fav">⭐ Favoris</button>
+      <button class="chip" data-f="action">Action</button>
+      <button class="chip" data-f="reflexion">Réflexion</button>
+      <button class="chip" data-f="deux">2 joueurs</button>
+      <button class="chip" data-f="aventure">Aventure</button>
+      <button class="chip rnd" id="btnRandom">🎲 Au hasard</button>
+    </div>
+    <div class="empty-f" id="emptyF">Aucun jeu ici. Appuie sur l'étoile d'une tuile pour l'ajouter à tes favoris.</div>
     <div class="grid">
       <!-- GAMES:START -->
-      <a class="tile t-snake" href="snake.html">
+      <a class="tile t-snake" href="snake.html" data-id="snake" data-cat="action">
         <div class="ic">
           <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
             <rect x="3"  y="15" width="6" height="6" rx="1.6" fill="#39ff9e"/>
@@ -295,10 +357,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Snake</div>
           <div class="ds">Avale les pommes, allonge-toi, ne te mords pas la queue.</div></div>
+        <button type="button" class="fav" data-fav="snake" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-sucre" href="sucre-frenesie.html">
+      <a class="tile t-sucre" href="sucre-frenesie.html" data-id="sucre-frenesie" data-cat="reflexion">
         <div class="ic">
           <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
             <circle cx="12" cy="13" r="6" fill="#ff5d7e"/>
@@ -308,10 +371,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Sucré Frénésie</div>
           <div class="ds">Match-3 à cascades et bonbons spéciaux, 10 niveaux, ta progression est sauvegardée.</div></div>
+        <button type="button" class="fav" data-fav="sucre-frenesie" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-terra" href="terra-blocs.html">
+      <a class="tile t-terra" href="terra-blocs.html" data-id="terra-blocs" data-cat="aventure">
         <div class="ic">
           <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
             <path d="M17 4l12 6v13l-12 7-12-7V10z" fill="#4a9d3a"/>
@@ -322,10 +386,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Terra Blocs</div>
           <div class="ds">Monde de blocs à explorer : 10 biomes, grottes, minerais, fabrication, torches, mode créatif ou aventure.</div></div>
+        <button type="button" class="fav" data-fav="terra-blocs" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-2048" href="2048.html">
+      <a class="tile t-2048" href="2048.html" data-id="2048" data-cat="reflexion">
         <div class="ic">
           <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
             <rect x="3"  y="3"  width="13" height="13" rx="3" fill="#262a3d"/>
@@ -337,10 +402,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">2048</div>
           <div class="ds">Fais glisser, fusionne les tuiles, vise le 2048.</div></div>
+        <button type="button" class="fav" data-fav="2048" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-motus" href="motus.html">
+      <a class="tile t-motus" href="motus.html" data-id="motus" data-cat="reflexion">
         <div class="ic">
           <svg width="38" height="34" viewBox="0 0 38 34" fill="none">
             <circle cx="8"  cy="12" r="5.4" fill="#e8294a"/>
@@ -353,10 +419,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Motus</div>
           <div class="ds">Trouve le mot en six essais. Pastilles rouges et jaunes.</div></div>
+        <button type="button" class="fav" data-fav="motus" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-morpion" href="morpion.html">
+      <a class="tile t-morpion" href="morpion.html" data-id="morpion" data-cat="reflexion deux">
         <div class="ic">
           <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
             <path d="M13 3 V31 M21 3 V31 M3 13 H31 M3 21 H31" stroke="#3a4654" stroke-width="2" stroke-linecap="round"/>
@@ -367,10 +434,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Morpion</div>
           <div class="ds">Aligne trois symboles avant l'adversaire.</div></div>
+        <button type="button" class="fav" data-fav="morpion" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-pacman" href="pacman.html">
+      <a class="tile t-pacman" href="pacman.html" data-id="pacman" data-cat="action">
         <div class="ic">
           <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
             <path d="M17 17 L31 10 A16 16 0 1 0 31 24 Z" fill="#ffe23d"/>
@@ -379,10 +447,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Pac-Man</div>
           <div class="ds">Avale les pastilles, fuis les fantômes, croque-les en mode bonus.</div></div>
+        <button type="button" class="fav" data-fav="pacman" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-tetris" href="tetris.html">
+      <a class="tile t-tetris" href="tetris.html" data-id="tetris" data-cat="reflexion">
         <div class="ic">
           <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
             <rect x="4"  y="4"  width="9" height="9" rx="1.5" fill="#48cae4"/>
@@ -394,10 +463,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Tetris</div>
           <div class="ds">Empile les pièces et complète des lignes pour les effacer.</div></div>
+        <button type="button" class="fav" data-fav="tetris" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-arkanoid" href="arkanoid.html">
+      <a class="tile t-arkanoid" href="arkanoid.html" data-id="arkanoid" data-cat="action">
         <div class="ic">
           <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
             <rect x="3" y="8" width="8" height="5" rx="1.5" fill="#ff6b3d"/>
@@ -412,10 +482,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Arkanoid</div>
           <div class="ds">Brise toutes les briques, garde la balle en jeu, monte de niveau.</div></div>
+        <button type="button" class="fav" data-fav="arkanoid" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-p4" href="puissance4.html">
+      <a class="tile t-p4" href="puissance4.html" data-id="puissance4" data-cat="reflexion deux">
         <div class="ic">
           <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
             <rect x="2" y="6" width="32" height="24" rx="4" fill="#162aaa"/>
@@ -429,10 +500,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Puissance 4</div>
           <div class="ds">Aligne 4 jetons. Seul contre l'IA ou à deux sur le même écran.</div></div>
+        <button type="button" class="fav" data-fav="puissance4" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-si" href="spaceinvaders.html">
+      <a class="tile t-si" href="spaceinvaders.html" data-id="spaceinvaders" data-cat="action">
         <div class="ic">
           <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
             <rect x="2"  y="9"  width="4" height="3" rx="1" fill="#39ff9e"/>
@@ -446,10 +518,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Space Invaders</div>
           <div class="ds">Repousse les vagues, abrite-toi derrière les boucliers, vise la soucoupe rouge.</div></div>
+        <button type="button" class="fav" data-fav="spaceinvaders" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-ast" href="asteroides.html">
+      <a class="tile t-ast" href="asteroides.html" data-id="asteroides" data-cat="action">
         <div class="ic">
           <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
             <path d="M18 6 L29 13 L25 27 L11 27 L7 13 Z" stroke="#9aa3c0" stroke-width="2" fill="none"/>
@@ -460,10 +533,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Astéroïdes</div>
           <div class="ds">Pilote ton vaisseau, pulvérise les astéroïdes, évite les collisions.</div></div>
+        <button type="button" class="fav" data-fav="asteroides" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-simon" href="simon.html">
+      <a class="tile t-simon" href="simon.html" data-id="simon" data-cat="reflexion">
         <div class="ic">
           <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
             <path d="M17 4 A14 14 0 0 0 4 17 L17 17 Z" fill="#1ec96b"/>
@@ -475,10 +549,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Simon</div>
           <div class="ds">Mémorise la séquence de couleurs et de sons, de plus en plus longue.</div></div>
+        <button type="button" class="fav" data-fav="simon" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-soko" href="sokoban.html">
+      <a class="tile t-soko" href="sokoban.html" data-id="sokoban" data-cat="reflexion">
         <div class="ic">
           <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
             <rect x="5" y="5" width="9" height="9" rx="1.5" fill="#caa15a" stroke="#7a5e2a" stroke-width="1"/>
@@ -490,10 +565,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Sokoban</div>
           <div class="ds">Pousse chaque caisse sur sa cible. 12 niveaux de réflexion.</div></div>
+        <button type="button" class="fav" data-fav="sokoban" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-p256" href="pacman256.html">
+      <a class="tile t-p256" href="pacman256.html" data-id="pacman256" data-cat="action">
         <div class="ic">
           <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
             <path d="M18 18 L31 11 A15 15 0 1 0 31 25 Z" fill="#ffe21a"/>
@@ -504,10 +580,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Pac-Man 256</div>
           <div class="ds">Grimpe sans fin, gobe les pac-gommes et garde de l'avance sur le glitch.</div></div>
+        <button type="button" class="fav" data-fav="pacman256" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-pong" href="pong.html">
+      <a class="tile t-pong" href="pong.html" data-id="pong" data-cat="action deux">
         <div class="ic">
           <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
             <rect x="4" y="11" width="3" height="14" rx="1.5" fill="#23e7ff"/>
@@ -518,10 +595,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Pong</div>
           <div class="ds">Le classique. Contre l'IA (3 niveaux) ou à deux sur le même écran.</div></div>
+        <button type="button" class="fav" data-fav="pong" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-gd" href="geometrydash.html">
+      <a class="tile t-gd" href="geometrydash.html" data-id="geometrydash" data-cat="action">
         <div class="ic">
           <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
             <rect x="6" y="14" width="11" height="11" rx="1.5" fill="#00e5ff"/>
@@ -532,10 +610,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Geometry Dash</div>
           <div class="ds">Saute au rythme, évite les pics, va le plus loin possible.</div></div>
+        <button type="button" class="fav" data-fav="geometrydash" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-brain" href="brainrot.html">
+      <a class="tile t-brain" href="brainrot.html" data-id="brainrot" data-cat="aventure">
         <div class="ic">
           <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
             <rect x="8" y="6" width="12" height="10" rx="2" fill="#ff2e88"/>
@@ -548,10 +627,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Steal a Brainrot 3D</div>
           <div class="ds">Monde 3D en ligne : vole les brainrots des autres joueurs, encaisse le cash.</div></div>
+        <button type="button" class="fav" data-fav="brainrot" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-nsurv" href="neon-survivor.html">
+      <a class="tile t-nsurv" href="neon-survivor.html" data-id="neon-survivor" data-cat="action">
         <div class="ic">
           <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
             <circle cx="17" cy="17" r="7" fill="#39f6ff"/>
@@ -563,10 +643,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Neon Survivor</div>
           <div class="ds">Tir automatique, vagues infinies, améliore-toi et survis le plus longtemps possible.</div></div>
+        <button type="button" class="fav" data-fav="neon-survivor" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-ndef" href="neon-defense.html">
+      <a class="tile t-ndef" href="neon-defense.html" data-id="neon-defense" data-cat="reflexion">
         <div class="ic">
           <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
             <path d="M3 3 H31 V31 H3 Z" fill="none" stroke="#23e7ff" stroke-width="1.4" stroke-dasharray="3 3"/>
@@ -577,10 +658,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Neon Défense</div>
           <div class="ds">Tower defense en 30 vagues : place et améliore tes tourelles contre des ennemis toujours plus coriaces.</div></div>
+        <button type="button" class="fav" data-fav="neon-defense" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-stack" href="stack.html">
+      <a class="tile t-stack" href="stack.html" data-id="stack" data-cat="action">
         <div class="ic">
           <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
             <rect x="7" y="6"  width="20" height="6" rx="1.4" fill="#7fe9ff"/>
@@ -590,10 +672,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Stack</div>
           <div class="ds">Empile les blocs pile à l'aplomb, enchaîne les combos, ne rate jamais l'alignement.</div></div>
+        <button type="button" class="fav" data-fav="stack" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-bomber" href="bomber.html">
+      <a class="tile t-bomber" href="bomber.html" data-id="bomber" data-cat="action">
         <div class="ic">
           <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
             <circle cx="15" cy="20" r="9" fill="#111"/>
@@ -604,10 +687,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Néon Bombe</div>
           <div class="ds">20 niveaux, pousse et lance tes bombes, élimine des ennemis de plus en plus retors.</div></div>
+        <button type="button" class="fav" data-fav="bomber" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-donjon" href="donjon.html">
+      <a class="tile t-donjon" href="donjon.html" data-id="donjon" data-cat="aventure">
         <div class="ic">
           <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
             <rect x="4" y="4" width="26" height="26" fill="none" stroke="#7fffb0" stroke-width="1.4" stroke-dasharray="2 3"/>
@@ -618,10 +702,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Néon Donjon</div>
           <div class="ds">Roguelike au tour par tour, donjon généré à chaque descente, monte de niveau en niveau.</div></div>
+        <button type="button" class="fav" data-fav="donjon" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-boss" href="combat-de-boss.html">
+      <a class="tile t-boss" href="combat-de-boss.html" data-id="combat-de-boss" data-cat="action">
         <div class="ic">
           <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
             <circle cx="17" cy="15" r="10" fill="#ff2ee0"/>
@@ -631,10 +716,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Combat de Boss</div>
           <div class="ds">15 boss uniques, chacun avec ses attaques et sa stratégie. Esquive, tire, survis.</div></div>
+        <button type="button" class="fav" data-fav="combat-de-boss" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-echecs" href="echecs.html">
+      <a class="tile t-echecs" href="echecs.html" data-id="echecs" data-cat="reflexion deux">
         <div class="ic">
           <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
             <rect x="4" y="4" width="26" height="26" fill="none" stroke="#39f6ff" stroke-width="1.2"/>
@@ -647,10 +733,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Néon Échecs</div>
           <div class="ds">Échecs complets (roque, en passant, promotion) contre une IA. Pièces dessinées maison.</div></div>
+        <button type="button" class="fav" data-fav="echecs" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-navale" href="bataille-navale.html">
+      <a class="tile t-navale" href="bataille-navale.html" data-id="bataille-navale" data-cat="reflexion deux">
         <div class="ic">
           <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
             <path d="M5 22 Q17 28 29 22 L26 14 L8 14 Z" fill="#7fe9ff"/>
@@ -660,10 +747,11 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Bataille Navale</div>
           <div class="ds">Grande grille, flotte de 7 navires, 3 niveaux d'IA (facile à difficile).</div></div>
+        <button type="button" class="fav" data-fav="bataille-navale" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
 
-      <a class="tile t-echo" href="echo.html">
+      <a class="tile t-echo" href="echo.html" data-id="echo" data-cat="reflexion">
         <div class="ic">
           <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
             <rect x="5" y="24" width="9" height="8" rx="1.4" fill="#fff"/>
@@ -673,6 +761,7 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         </div>
         <div class="tx"><div class="nm">Néon Écho</div>
           <div class="ds">Puzzle-platformer à 20 niveaux : coopère avec le fantôme de ta tentative précédente.</div></div>
+        <button type="button" class="fav" data-fav="echo" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
       <!-- GAMES:END -->
@@ -1102,6 +1191,97 @@ $('btnTemp').onclick=async ()=>{
   if(!ok){ alert(data.error||'Erreur'); return; }
   prompt('Mot de passe provisoire pour '+selectedName+' (visible une seule fois — transmets-le lui) :', data.code);
 };
+</script>
+
+<script>
+/* ===== Accueil : catalogue, filtres, favoris, récents, hasard, classements, profil, réglages ===== */
+(function(){
+  const LS=(k,d)=>{ try{ const v=JSON.parse(localStorage.getItem(k)); return v==null?d:v; }catch(e){ return d; } };
+  const SV=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
+  let catalog=null;
+  async function loadCatalog(){
+    if(catalog) return catalog;
+    try{ const r=await fetch('games.json',{cache:'no-store'}); catalog=(await r.json()).games||[]; }catch(e){ catalog=[]; }
+    return catalog;
+  }
+  const tiles=()=>[...document.querySelectorAll('.tile[data-id]')];
+  let filter='all';
+  function applyFilter(){
+    const fav=LS('arcade_favs',[]); let shown=0;
+    for(const t of tiles()){
+      const id=t.dataset.id, cats=(t.dataset.cat||'').split(' ');
+      const ok= filter==='all' || (filter==='fav'?fav.includes(id):cats.includes(filter));
+      t.classList.toggle('hide',!ok); if(ok) shown++;
+      const b=t.querySelector('.fav'); if(b){ b.classList.toggle('on',fav.includes(id)); b.innerHTML=fav.includes(id)?'&#9733;':'&#9734;'; }
+    }
+    document.querySelectorAll('#chips .chip[data-f]').forEach(c=>c.classList.toggle('on',c.dataset.f===filter));
+    $('emptyF').style.display=(filter==='fav'&&!shown)?'block':'none';
+  }
+  function renderRecent(){
+    const ids=LS('arcade_recent',[]); const row=$('recentRow'); row.innerHTML='';
+    let n=0;
+    for(const id of ids){
+      const t=document.querySelector('.tile[data-id="'+id+'"]'); if(!t) continue;
+      const a=document.createElement('a'); a.href=id+'.html';
+      a.innerHTML=t.querySelector('.ic').innerHTML+'<span>'+t.querySelector('.nm').textContent+'</span>'; row.appendChild(a); n++;
+    }
+    $('recentBox').style.display=n?'block':'none';
+  }
+  document.addEventListener('click',e=>{
+    const star=e.target.closest&&e.target.closest('.fav');
+    if(star){ e.preventDefault(); e.stopPropagation(); const id=star.dataset.fav; let f=LS('arcade_favs',[]); f=f.includes(id)?f.filter(x=>x!==id):f.concat(id); SV('arcade_favs',f); applyFilter(); return; }
+    const t=e.target.closest&&e.target.closest('.tile[data-id]');
+    if(t){ let r=LS('arcade_recent',[]).filter(x=>x!==t.dataset.id); r.unshift(t.dataset.id); SV('arcade_recent',r.slice(0,4)); }
+  },true);
+  document.querySelectorAll('#chips .chip[data-f]').forEach(c=>c.onclick=()=>{ filter=c.dataset.f; applyFilter(); });
+  $('btnRandom').onclick=()=>{
+    const list=tiles().filter(t=>!t.classList.contains('hide')); if(!list.length) return;
+    const t=list[Math.floor(Math.random()*list.length)]; let r=LS('arcade_recent',[]).filter(x=>x!==t.dataset.id); r.unshift(t.dataset.id); SV('arcade_recent',r.slice(0,4));
+    location.href=t.dataset.id+'.html';
+  };
+  applyFilter(); renderRecent();
+
+  const fmt=n=>Number(n).toLocaleString('fr-FR');
+  // --- Classements (podium : scores seulement)
+  $('btnRank').onclick=async()=>{
+    openModal('rankModal'); const box=$('rankBody'); box.textContent='Chargement…';
+    const [cat,r]=await Promise.all([loadCatalog(),Arcade.api('leaderboard',{token:Arcade.token()})]);
+    if(!r.ok){ box.textContent='Classements indisponibles pour le moment.'; return; }
+    const top=r.data.top||{}; let html='', n=0; const medals=['🥇','🥈','🥉'];
+    for(const g of cat){
+      for(const sc of (g.scores||[])){
+        const list=top[sc.k]; if(!list||!list.length) continue; n++;
+        html+='<div class="lb-g"><b>'+escapeHtml(g.name)+'</b>'+(sc.l?' <small>· '+escapeHtml(sc.l)+'</small>':'');
+        list.forEach((e,i)=>{ const place=e.rank?('n° '+e.rank):medals[i]; html+='<div class="lb-r'+(e.me?' me':'')+'"><span>'+place+(e.me?' · toi':'')+'</span><span>'+fmt(e.s)+'</span></div>'; });
+        html+='</div>';
+      }
+    }
+    box.innerHTML=n?html+'<p style="color:var(--mute);font-size:12px">Seuls les jeux qui enregistrent des scores apparaissent. Les pseudos ne sont pas affichés.</p>':'Aucun score enregistré pour le moment : sois le premier !';
+  };
+  // --- Profil
+  $('btnProfile').onclick=async()=>{
+    openModal('profileModal'); $('pfName').textContent=Arcade.name?Arcade.name():($('who').textContent||''); const box=$('profileBody'); box.textContent='Chargement…';
+    const [cat,r]=await Promise.all([loadCatalog(),Arcade.api('score',{token:Arcade.token()})]);
+    if(!r.ok){ box.textContent='Profil indisponible pour le moment.'; return; }
+    const sc=r.data.scores||{}, pl=r.data.plays||{};
+    const total=Object.values(pl).reduce((a,b)=>a+(+b||0),0), recs=Object.values(sc).filter(v=>v>0).length;
+    let html='<div class="pf-big"><div><b>'+fmt(total)+'</b>parties lancées</div><div><b>'+recs+'</b>records</div></div><div class="sec-h">Records</div>';
+    let n=0;
+    for(const g of cat){
+      for(const k of (g.scores||[])){
+        if(!(sc[k.k]>0)) continue; n++;
+        html+='<div class="pf-r"><span>'+escapeHtml(g.name)+(k.l?' · '+escapeHtml(k.l):'')+'<br><small style="color:var(--mute)">'+fmt(pl[k.k]||0)+' partie'+((pl[k.k]||0)>1?'s':'')+'</small></span><span>'+fmt(sc[k.k])+'</span></div>';
+      }
+    }
+    if(!n) html+='<p>Aucun record pour le moment. Lance un jeu !</p>';
+    html+='<div class="sec-h" style="margin-top:16px">Succès</div><p style="color:var(--mute)">Bientôt disponibles.</p>';
+    box.innerHTML=html;
+  };
+  // --- Réglages
+  $('btnSettings').onclick=()=>{ const s=Arcade.settings(); $('stSound').value=s.sound?'1':'0'; $('stFx').value=s.fx?'1':'0'; $('stSize').value=s.tsize; openModal('settingsModal'); };
+  const saveSt=()=>Arcade.setSettings({ sound:$('stSound').value==='1', fx:$('stFx').value==='1', tsize:$('stSize').value });
+  ['stSound','stFx','stSize'].forEach(id=>$(id).onchange=saveSt);
+})();
 </script>
 </body>
 </html>

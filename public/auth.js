@@ -57,7 +57,7 @@
     async loadBest(game) {
       const t = this.token();
       if (!t) { location.replace('index.html'); return 0; }
-      const { ok, status, data } = await this.api('score', { token: t, game, score: 0 });
+      const { ok, status, data } = await this.api('score', { token: t, game, score: 0, open: true });
       if (!ok && (status === 401 || status === 403)) { this.clear(); location.replace('index.html'); return 0; }
       if (!ok) { showToast('Connexion', 'Serveur injoignable : ton record n’a pas pu être chargé. Tu peux quand même jouer.'); return 0; }
       return (data && data.best) || 0;
@@ -95,6 +95,41 @@
   /* Croix directionnelle + boutons d'action à l'écran (téléphones/tablettes seulement).
      Arcade.touchPad({ up:'w', down:'s', left:'a', right:'d', repeat:150, buttons:[{label:'💣', key:' '}] })
      Elle simule des touches clavier : le jeu n'a rien d'autre à gérer. */
+  /* Réglages globaux (son, effets lumineux, taille des boutons tactiles) : stockés dans le navigateur, appliqués par chaque page. */
+  const ST_KEY = 'arcade_settings', ST_DEF = { sound: true, fx: true, tsize: 'M' };
+  Arcade.settings = function () { let o = {}; try { o = JSON.parse(localStorage.getItem(ST_KEY)) || {}; } catch (_) {} return Object.assign({}, ST_DEF, o); };
+  Arcade.setSettings = function (o) { const n = Object.assign(Arcade.settings(), o); try { localStorage.setItem(ST_KEY, JSON.stringify(n)); } catch (_) {} Arcade.applySettings(); return n; };
+  Arcade.applySettings = function () {
+    const st = Arcade.settings(), de = document.documentElement;
+    de.setAttribute('data-fx', st.fx ? 'on' : 'off');
+    de.style.setProperty('--arcpad-scale', st.tsize === 'S' ? '.8' : st.tsize === 'L' ? '1.25' : '1');
+    window.__arcSound = !!st.sound; window.__arcFx = !!st.fx;
+    document.querySelectorAll('audio,video').forEach(m => { m.muted = !st.sound; });
+  };
+  (function patchOnce() {
+    if (window.__arcPatched) return; window.__arcPatched = true;
+    // Son : la sortie des jeux passe par un gain à 0 quand le son est coupé (réglage relu en direct)
+    try {
+      const proto = (window.BaseAudioContext || window.AudioContext || {}).prototype, d = proto && Object.getOwnPropertyDescriptor(proto, 'destination');
+      if (d && d.get) Object.defineProperty(proto, 'destination', { configurable: true, get() {
+        if (!this.__arcGain) { const real = d.get.call(this); const g = this.createGain(); g.connect(real); this.__arcGain = g; this.__arcGainTimer = setInterval(() => { try { g.gain.value = window.__arcSound === false ? 0 : 1; } catch (_) {} }, 400); }
+        try { this.__arcGain.gain.value = window.__arcSound === false ? 0 : 1; } catch (_) {}
+        return this.__arcGain;
+      } });
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () { if (window.__arcSound === false) this.muted = true; return play.apply(this, arguments); };
+    } catch (_) {}
+    // Effets lumineux : les lueurs dessinées en canvas (shadowBlur) sont supprimées quand ils sont réduits
+    try {
+      const cp = CanvasRenderingContext2D.prototype, sb = Object.getOwnPropertyDescriptor(cp, 'shadowBlur');
+      Object.defineProperty(cp, 'shadowBlur', { configurable: true, get() { return sb.get.call(this); }, set(v) { sb.set.call(this, window.__arcFx === false ? 0 : v); } });
+    } catch (_) {}
+    const css = document.createElement('style');
+    css.textContent = ':root[data-fx=off] *{animation-duration:.001s!important;animation-iteration-count:1!important;text-shadow:none!important;box-shadow:none!important;filter:none!important;transition-duration:.001s!important}'
+      + '#arcPad .dp,#arcPad .ab{transform:scale(var(--arcpad-scale,1))}#arcPad .dp{transform-origin:left bottom}#arcPad .ab{transform-origin:right bottom}';
+    document.head.appendChild(css);
+  })();
+  Arcade.applySettings();
   /* Arcade.onHide(fn) : appelle fn quand l'onglet est masqué ou que le téléphone se verrouille (pour mettre en pause). */
   Arcade.onHide = function (fn) {
     const h = () => { if (document.hidden) { try { fn(); } catch (_) {} } };

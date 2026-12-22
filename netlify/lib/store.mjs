@@ -18,6 +18,7 @@ export const worldStore = () => getStore({ name: 'world', consistency: 'strong' 
 export const newsStore = () => getStore({ name: 'news', consistency: 'strong' });
 export const resetsStore = () => getStore({ name: 'resets', consistency: 'strong' });
 export const cloudStore = () => getStore({ name: 'cloud', consistency: 'strong' });
+export const labdayStore = () => getStore({ name: 'labday', consistency: 'strong' });
 export const limitStore = () => getStore({ name: 'ratelimit', consistency: 'strong' });
 export const NEWS_KEY = 'feed';
 

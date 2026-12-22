@@ -364,7 +364,7 @@ function pushPop(r,c,text,color){
 function afterMove(){
   updateHud();
   if(objMet() && !won){
-    won=true; tone(880,.15,'sine',.06); tone(1100,.18,'sine',.05);
+    won=true; if(window.Arcade)Arcade.report('sucre-frenesie',levelIdx+1); tone(880,.15,'sine',.06); tone(1100,.18,'sine',.05);
     if(levelIdx+1===unlocked && unlocked<LEVELS.length){ unlocked++; saveProgress(); }
     document.getElementById('winStats').textContent='Niveau '+LEVELS[levelIdx].nm+' réussi avec '+movesLeft+' coup(s) restant(s) et '+score+' points.';
     winPanel.classList.add('show');

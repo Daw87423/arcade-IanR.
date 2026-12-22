@@ -53,6 +53,7 @@ h1{font-family:'Fraunces',serif;font-weight:900;font-size:clamp(38px,11vw,60px);
 <body>
 <a href="index.html" aria-label="Retour au menu" style="position:fixed;top:12px;left:12px;z-index:99;font-family:system-ui,-apple-system,'Space Grotesk',sans-serif;font-size:13px;font-weight:700;text-decoration:none;color:#e8f0ff;background:rgba(20,22,30,.66);border:1px solid rgba(255,255,255,.18);padding:7px 13px;border-radius:10px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 4px 16px rgba(0,0,0,.35)">← Menu</a>
 <div class="wrap" id="app"></div>
+<script src="auth.js"></script>
 <script>
 const WINS=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 let board, current, mode, locked, scores={X:0,O:0,N:0};
@@ -161,7 +162,7 @@ function endRound(res){
     const line=WINS.find(([a,c,d])=>board[a]===res&&board[c]===res&&board[d]===res);
     if(line)line.forEach(i=>app.querySelector('[data-i="'+i+'"]').classList.add('win'));
     if(mode==='2p') s.innerHTML='<span class="'+res.toLowerCase()+'">'+res+'</span> gagne !';
-    else s.innerHTML=res==='X'?'Tu gagnes ! 🎉':'L\'ordi gagne 🤖';
+    else{ s.innerHTML=res==='X'?'Tu gagnes ! 🎉':'L\'ordi gagne 🤖'; if(res==='X'&&window.Arcade)Arcade.bump('morpion'); }
   }
   updateScores();
 }

@@ -342,6 +342,7 @@ function step(dt){
   // fin de vague
   if(phase==='wave' && spawnI>=spawnQ.length && enemies.length===0){
     phase='build';
+    if(window.Arcade)Arcade.report('neon-defense',wave);
     if(wave>=N_WAVES){ gameOver(true); return; }
     gold+=14+wave*3; // bonus de fin de vague
     setStartBtn(); updateHUD();

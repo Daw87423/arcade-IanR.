@@ -248,6 +248,7 @@ function endGame(){
     over=true;
     if(inCheck(state.board,state.turn)){
       const winner= state.turn==='w' ? 'Les Noirs' : 'Les Blancs';
+      if(state.turn==='b'&&window.Arcade)Arcade.bump('echecs');
       document.getElementById('endtitle').textContent='Échec et mat';
       document.getElementById('endstats').textContent=winner+' remportent la partie.';
     } else {

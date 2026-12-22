@@ -305,6 +305,7 @@ function aiTurn(){
 }
 function endGame(playerWon){
   phase='over';
+  if(playerWon&&window.Arcade)Arcade.bump('bataille-navale');
   document.getElementById('endtitle').textContent= playerWon?'Victoire !':'Défaite';
   document.getElementById('endstats').textContent= playerWon
     ? 'Tu as coulé toute la flotte ennemie.' : 'Ta flotte a été entièrement coulée.';

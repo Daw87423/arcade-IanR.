@@ -512,6 +512,7 @@ function frame(now){
   meCashSmooth+=rate*dt;
   document.getElementById('cash').innerHTML=Math.floor(me.cash+meCashSmooth)+' <small>$</small>';
   document.getElementById('income').textContent='+'+rate+' $/s';
+  if(window.Arcade)Arcade.report('brainrot',me.cash+meCashSmooth);
 }
 let meCashSmooth=0;
 

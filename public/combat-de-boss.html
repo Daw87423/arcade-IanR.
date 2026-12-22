@@ -244,6 +244,7 @@ function update(dt){
   }
   pbul=pbul.filter(b=>b.y>-9000);
   if(boss.hp<=0){
+    if(window.Arcade)Arcade.report('combat-de-boss',bossIndex+1);
     if(bossIndex>=BOSSES.length-1){ state='win'; winScreen(); }
     else { state='bossdone'; bossClearedScreen(); }
     return;

@@ -1,9 +1,11 @@
 import { usersStore, json, readBody, getSession, hitLimit } from '../lib/store.mjs';
 
+const ACH_OK = ['terra_monde', 'terra_cheval', 'terra_loup', 'terra_bateau', 'terra_gateau', 'terra_nuit'];
+
 export default async (req) => {
   if (req.method !== 'POST') return json({ error: 'Méthode non autorisée' }, 405);
 
-  const { token, game, score, open } = await readBody(req);
+  const { token, game, score, open, ach, openGame } = await readBody(req);
   if (!token) return json({ error: 'Non authentifié' }, 401);
 
   const key = await getSession(token);
@@ -37,7 +39,18 @@ export default async (req) => {
       changed = true;
     }
   }
+  // Ouverture de la page d'un jeu (tous les jeux, même sans score)
+  if (openGame && /^[a-z0-9_-]{1,30}$/i.test(String(openGame))) {
+    user.opened = user.opened || {};
+    if (user.opened[openGame] != null || Object.keys(user.opened).length < 80) { user.opened[openGame] = Math.min(1e6, (user.opened[openGame] || 0) + 1); changed = true; }
+  }
+  // Succès propres à un jeu (liste blanche) : débloqués une seule fois
+  if (ach) {
+    if (!ACH_OK.includes(String(ach))) return json({ error: 'Succès inconnu.' }, 400);
+    user.ach = user.ach || {};
+    if (!user.ach[ach]) { user.ach[ach] = Date.now(); changed = true; }
+  }
   if (changed) await usersStore().setJSON(key, user);
 
-  return json({ best: game ? (user.scores[game] || 0) : 0, scores: user.scores, plays: user.plays || {}, name: user.name });
+  return json({ best: game ? (user.scores[game] || 0) : 0, scores: user.scores, plays: user.plays || {}, ach: user.ach || {}, opened: user.opened || {}, name: user.name });
 };

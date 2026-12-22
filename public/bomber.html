@@ -176,6 +176,7 @@ document.getElementById('retry').onclick=()=>{tone(660);reset();};
 document.getElementById('nextLevelBtn').onclick=()=>{
   tone(660,.1,'sine',.06);
   lvldoneP.classList.add('hidden');
+  if(window.Arcade)Arcade.report('bomber',level);
   level++;
   player.hp=Math.min(3,player.hp+1);
   setupLevel(level);

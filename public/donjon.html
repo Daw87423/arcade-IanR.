@@ -134,7 +134,7 @@ function playerTurn(dc,dr){
   } else return;
   monstersTurn();
   if(nc===stairs.c&&nr===stairs.r&&player.c===stairs.c&&player.r===stairs.r){
-    floorN++;player.max+=2;player.hp=Math.min(player.max,player.hp+4);player.atk+= (floorN%3===0)?1:0;
+    floorN++;if(window.Arcade)Arcade.report('donjon',floorN);player.max+=2;player.hp=Math.min(player.max,player.hp+4);player.atk+= (floorN%3===0)?1:0;
     log='Tu descends à l\'étage '+floorN+'.';generate(floorN);tone(660,.15,'sine',.06);
   }
   for(let i=items.length-1;i>=0;i--){

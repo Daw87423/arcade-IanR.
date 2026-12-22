@@ -66,6 +66,34 @@
       const t = this.token(); if (!t) return;
       await this.api('score', { token: t, game, score });
     },
+    // Lecture du record sans compter une partie lancée
+    async getBest(game) {
+      const t = this.token(); if (!t) return 0;
+      const { ok, data } = await this.api('score', { token: t, game, score: 0 });
+      return ok && data ? (data.best || 0) : 0;
+    },
+    // +1 sur un compteur cumulé (victoires, etc.)
+    async bump(game) {
+      const t = this.token(); if (!t) return;
+      const b = await this.getBest(game);
+      await this.saveBest(game, b + 1);
+    },
+    // Envoi d'un score en cours de partie : seulement s'il progresse, au plus toutes les 5 s
+    report(game, score) {
+      score = Math.floor(Number(score)); if (!(score > 0)) return;
+      const st = (this._rep = this._rep || {}); const r = (st[game] = st[game] || { sent: 0, pend: 0, t: 0 });
+      if (score <= r.sent) return; r.pend = Math.max(r.pend, score);
+      if (r.timer) return;
+      const go = () => { r.timer = null; if (r.pend > r.sent) { r.sent = r.pend; r.t = Date.now(); this.saveBest(game, r.sent); } };
+      const wait = Math.max(0, 5000 - (Date.now() - r.t)); r.timer = setTimeout(go, wait);
+      if (!r.hooked) { r.hooked = true; this.onHide(() => { if (r.timer) { clearTimeout(r.timer); go(); } }); }
+    },
+    // Succès débloqué (liste blanche côté serveur)
+    async ach(id) {
+      const t = this.token(); if (!t) return;
+      this._ach = this._ach || {}; if (this._ach[id]) return; this._ach[id] = 1;
+      await this.api('score', { token: t, ach: id });
+    },
     // Présence (toutes les 12 s) + remontée des messages de l'admin
     startHeartbeat() {
       if (hbTimer) return;
@@ -172,6 +200,10 @@
   try {
     const page = location.pathname.split('/').pop() || 'index.html';
     const isHome = page === 'index.html' || page === '';
+    // Compte l'ouverture de la page d'un jeu (statistiques du profil et succès)
+    if (!isHome && Arcade.token() && !localStorage.getItem('arcade_isadmin') && !/^(admin|404|reset|offline)\.html$/.test(page)) {
+      Arcade.api('score', { token: Arcade.token(), openGame: page.replace(/\.html$/, '') });
+    }
     const css = document.createElement('style');
     css.textContent = '#arcLoad{position:fixed;inset:0;z-index:100000;background:radial-gradient(ellipse at 50% 30%,#1a1030 0%,#08080f 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .4s}'
       + '#arcLoad.out{opacity:0;pointer-events:none}'

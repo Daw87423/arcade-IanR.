@@ -64,6 +64,7 @@ body{
   <div class="msg" id="msg"></div>
   <div class="kb" id="kb"></div>
   <button class="btn" id="newGame">Nouveau mot &#8634;</button>
+<script src="auth.js"></script>
 <script>
 const LISTS={
 5:[
@@ -176,7 +177,7 @@ function submit(){
     cell.classList.remove('filled','given'); cell.classList.add(res[i]);
     updateKey(g[i],res[i]);
   }
-  if(g===target){ flash('Bravo ! \ud83c\udf89 '+target); endGame(); return; }
+  if(g===target){ flash('Bravo ! \ud83c\udf89 '+target); if(window.Arcade)Arcade.bump('motus'); endGame(); return; }
   row++;
   if(row>=ROWS){ flash('Perdu — le mot était '+target); endGame(); return; }
   startRow();

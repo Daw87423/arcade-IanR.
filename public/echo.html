@@ -196,6 +196,7 @@ function endLoop(reached){
   updateHud();
 }
 function levelComplete(){
+  if(window.Arcade)Arcade.report('echo',levelIdx+1);
   tone(660,.15,'sine',.06); tone(880,.18,'sine',.05);
   state='ldone';
   document.getElementById('ldoneStats').textContent = 'Niveau '+(levelIdx+1)+' résolu avec '+ghosts.length+' fantôme(s).';

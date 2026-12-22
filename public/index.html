@@ -1261,20 +1261,44 @@ $('btnTemp').onclick=async ()=>{
   // --- Profil
   $('btnProfile').onclick=async()=>{
     openModal('profileModal'); $('pfName').textContent=Arcade.name?Arcade.name():($('who').textContent||''); const box=$('profileBody'); box.textContent='Chargement…';
-    const [cat,r]=await Promise.all([loadCatalog(),Arcade.api('score',{token:Arcade.token()})]);
+    const [cat,r,lb]=await Promise.all([loadCatalog(),Arcade.api('score',{token:Arcade.token()}),Arcade.api('leaderboard',{token:Arcade.token()})]);
     if(!r.ok){ box.textContent='Profil indisponible pour le moment.'; return; }
-    const sc=r.data.scores||{}, pl=r.data.plays||{};
-    const total=Object.values(pl).reduce((a,b)=>a+(+b||0),0), recs=Object.values(sc).filter(v=>v>0).length;
+    const sc=r.data.scores||{}, pl=r.data.plays||{}, op=r.data.opened||{}, ac=r.data.ach||{}, top=(lb.ok&&lb.data.top)||{};
+    const sumPl=Object.values(pl).reduce((a,b)=>a+(+b||0),0), sumOp=Object.values(op).reduce((a,b)=>a+(+b||0),0), total=Math.max(sumPl,sumOp);
+    const keys=[]; for(const g of cat) for(const k of (g.scores||[])) keys.push(k.k);
+    const recs=keys.filter(k=>sc[k]>0).length;
     let html='<div class="pf-big"><div><b>'+fmt(total)+'</b>parties lancées</div><div><b>'+recs+'</b>records</div></div><div class="sec-h">Records</div>';
     let n=0;
     for(const g of cat){
       for(const k of (g.scores||[])){
         if(!(sc[k.k]>0)) continue; n++;
-        html+='<div class="pf-r"><span>'+escapeHtml(g.name)+(k.l?' · '+escapeHtml(k.l):'')+'<br><small style="color:var(--mute)">'+fmt(pl[k.k]||0)+' partie'+((pl[k.k]||0)>1?'s':'')+'</small></span><span>'+fmt(sc[k.k])+'</span></div>';
+        html+='<div class="pf-r"><span>'+escapeHtml(g.name)+(k.l?' · '+escapeHtml(k.l):'')+(pl[k.k]>0?'<br><small style="color:var(--mute)">'+fmt(pl[k.k])+' partie'+(pl[k.k]>1?'s':'')+'</small>':'')+'</span><span>'+fmt(sc[k.k])+'</span></div>';
       }
     }
     if(!n) html+='<p>Aucun record pour le moment. Lance un jeu !</p>';
-    html+='<div class="sec-h" style="margin-top:16px">Succès</div><p style="color:var(--mute)">Bientôt disponibles.</p>';
+    // --- Succès
+    const opened=new Set(Object.keys(op).filter(k=>op[k]>0));
+    for(const g of cat){ if((g.scores||[]).some(k=>pl[k.k]>0)) opened.add(g.id); }
+    let podium=0, first=0; for(const k of keys){ const l=top[k]; if(!l||l.length<2) continue; const i=l.findIndex(e=>e.me&&!e.rank); if(i>=0){ podium=1; if(i===0) first=1; } }
+    const ACH=[
+      ['Premiers pas',[['🧭','Curieux','Ouvrir 5 jeux différents',opened.size,5],['🗺️','Explorateur','Ouvrir 15 jeux différents',opened.size,15],['🎮','Habitué','Lancer 50 parties',total,50]]],
+      ['Records',[['🧱','Tetris','Atteindre 1 000 points à Tetris',sc.tetris||0,1000],['🔢','2048','Faire 2 048 points à 2048',sc['2048']||0,2048],['🐍','Serpent','Atteindre 50 à Snake',sc.snake||0,50],['🔴','Stratège','Gagner 3 fois à Puissance 4 en difficile',sc.p4_hard||0,3]]],
+      ['Régularité',[['⭐','Touche-à-tout','Avoir un record dans 5 jeux',recs,5],['🌟','Pro des arcades','Avoir un record dans 10 jeux',recs,10]]],
+      ['Classements',[['🏅','Sur le podium','Être sur le podium d’un jeu',podium,1],['🥇','Numéro 1','Être premier dans un jeu',first,1]]],
+      ['Terra Blocs',[['🌍','Bâtisseur','Créer un monde',ac.terra_monde?1:0,1],['🐴','Cavalier','Dompter un cheval',ac.terra_cheval?1:0,1],['🐺','Ami des loups','Apprivoiser un loup',ac.terra_loup?1:0,1],['⛵','Marin','Poser un bateau sur l’eau',ac.terra_bateau?1:0,1],['🎂','Pâtissier','Cuisiner un gâteau',ac.terra_gateau?1:0,1],['🌙','Survivant','Survivre à une nuit en mode Survie',ac.terra_nuit?1:0,1]]]
+    ];
+    let done=0, all=0, ah='';
+    for(const [cat2,list] of ACH){
+      ah+='<div style="margin:10px 0 4px;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em">'+cat2+'</div>';
+      for(const [ic,nm,ds,cur,tg] of list){
+        all++; const ok=cur>=tg; if(ok) done++;
+        const pct=Math.min(100,Math.round(cur/tg*100));
+        ah+='<div class="pf-r" style="opacity:'+(ok?1:.62)+'"><span>'+(ok?ic:'🔒')+' <b>'+escapeHtml(nm)+'</b><br><small style="color:var(--mute)">'+escapeHtml(ds)+(!ok&&tg>1?' · '+fmt(Math.min(cur,tg))+' / '+fmt(tg):'')+'</small>'
+          +(!ok&&tg>1?'<div style="height:4px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:4px;width:160px"><div style="height:100%;width:'+pct+'%;border-radius:3px;background:var(--mint,#39ff9e)"></div></div>':'')
+          +'</span><span>'+(ok?'✓':'')+'</span></div>';
+      }
+    }
+    html+='<div class="sec-h" style="margin-top:16px">Succès · '+done+' / '+all+'</div>'+ah;
     box.innerHTML=html;
   };
   // --- Réglages

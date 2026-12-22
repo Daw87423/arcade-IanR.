@@ -1295,7 +1295,7 @@ function sleepBed(t){
  G.bed=[t.x,t.y,t.z];
  if(lastSky.day>.3) return toast('Lit défini comme point de réapparition · on ne dort que la nuit');
  if(G.sleeping) return; G.sleeping=true; sleepEl.style.opacity=1;
- setTimeout(()=>{ if(G.t>.5) G.dayN++; G.t=.04; W.state='clear'; W.target=0; W.k=0; W.timer=120+Math.random()*180; purgeMobs('h'); saveGame(); sleepEl.style.opacity=0; G.sleeping=false; toast('☀ Tu as bien dormi'); },900);
+ setTimeout(()=>{ if(G.t>.5){ G.dayN++; arcDays(); } G.t=.04; W.state='clear'; W.target=0; W.k=0; W.timer=120+Math.random()*180; purgeMobs('h'); saveGame(); sleepEl.style.opacity=0; G.sleeping=false; toast('☀ Tu as bien dormi'); },900);
 }
 const LOOTX={
  d:[[42,2,6,3],[43,1,4,2.5],[41,3,8,2],[40,2,6,2],[30,3,8,1],[63,1,2,1],[64,1,1,.5],[57,1,3,1.2],[123,2,6,1],[131,1,1,.5],[132,4,12,1.5],[133,1,1,.6],[56,2,4,1],[89,1,1,.4],[104,1,1,.3]],
@@ -1581,13 +1581,13 @@ function leashInteract(){
   if(hid===204){ if(G.mode==='survie'){ takeItem(204,1); refreshHotbar(); }
    if(m.tamed){ if(m.hp<m.def.hp){ m.hp=Math.min(m.def.hp,m.hp+8); burstCol(m.pos.x,m.pos.y+1,m.pos.z,[1,.35,.55]); toast('Le loup se régale'); } else toast('Il n\'a pas faim'); return true; }
    m.bones=(m.bones||0)+1; burstCol(m.pos.x,m.pos.y+1,m.pos.z,[1,.9,.7]); tone(480,.08,'triangle',.06,.5);
-   if(m.bones>=3){ m.tamed=true; m.pet=true; m.flee=0; m.def=Object.assign({},m.def,{sp:2.4}); toast('Loup apprivoisé ! Il te suit et te défend.'); tone(700,.2,'sine',.08,.6); for(const mt of m.mats){ mt.userData.base=mt.userData.base.map(v=>v*.92); } } else toast('Loup : '+m.bones+' / 3 os'); return true; }
+   if(m.bones>=3){ m.tamed=true; m.pet=true; m.flee=0; m.def=Object.assign({},m.def,{sp:2.4}); arcSig('terra_loup'); toast('Loup apprivoisé ! Il te suit et te défend.'); tone(700,.2,'sine',.08,.6); for(const mt of m.mats){ mt.userData.base=mt.userData.base.map(v=>v*.92); } } else toast('Loup : '+m.bones+' / 3 os'); return true; }
   return false; }
  if(m.key==='cheval'){
   if(hid===139){ if(G.mode==='survie'){ takeItem(139,1); refreshHotbar(); }
    if(m.tamed){ if(m.hp<m.def.hp){ m.hp=Math.min(m.def.hp,m.hp+6); burstCol(m.pos.x,m.pos.y+2,m.pos.z,[1,.35,.55]); toast('Le cheval se régale'); } else toast('Il n\'a pas faim'); return true; }
    m.carrots=(m.carrots||0)+1; burstCol(m.pos.x,m.pos.y+2,m.pos.z,[1,.35,.55]); tone(520,.08,'triangle',.06,.5);
-   if(m.carrots>=3){ m.tamed=true; m.pet=true; m.flee=0; toast('Cheval apprivoisé ! Il lui faut une selle.'); tone(700,.2,'sine',.08,.6); } else toast('Cheval : '+m.carrots+' / 3 carottes'); return true; }
+   if(m.carrots>=3){ m.tamed=true; m.pet=true; m.flee=0; arcSig('terra_cheval'); toast('Cheval apprivoisé ! Il lui faut une selle.'); tone(700,.2,'sine',.08,.6); } else toast('Cheval : '+m.carrots+' / 3 carottes'); return true; }
   if((hid>=206&&hid<=208)&&m.tamed){ if(m.harm){ toast('Il porte déjà une armure'); return true; } if(G.mode==='survie'){ takeItem(hid,1); refreshHotbar(); } m.harm=hid-205; addHorseArmor(m); toast('Armure posée : le cheval encaisse '+['','15','30','50'][m.harm]+' % de dégâts en moins'); return true; }
   if(hid===209&&m.tamed){ if(m.shoes){ toast('Il a déjà des fers'); return true; } if(G.mode==='survie'){ takeItem(209,1); refreshHotbar(); } m.shoes=1; toast('Fers posés : le cheval court plus vite'); return true; }
   if(hid===187&&m.tamed&&!m.saddled){ if(G.mode==='survie'){ takeItem(187,1); refreshHotbar(); } m.saddled=true; addSaddle(m); toast('Selle posée : clic droit pour monter'); return true; }
@@ -1712,7 +1712,7 @@ function updateTarget(dt){
 /* ----- jour / nuit ----- */
 const cSkyDay=new THREE.Color(0x87c4f0), cSkyNight=new THREE.Color(0x070b1f), cDusk=new THREE.Color(0xff9a55), tmpC=new THREE.Color();
 function updateSky(dt){
- if(S.day>0){ const t0=G.t; G.t=(G.t+dt/S.day)%1; if(G.t<t0) G.dayN++; } else if(G.running) G.t=.25;
+ if(S.day>0){ const t0=G.t; G.t=(G.t+dt/S.day)%1; if(G.t<t0){ G.dayN++; arcDays(); } } else if(G.running) G.t=.25;
  const a=G.t*Math.PI*2, sy=Math.sin(a), sxx=Math.cos(a);
  const day=THREE.MathUtils.smoothstep(sy,-.12,.28)*(1-.42*W.k);
  tmpC.copy(cSkyNight).lerp(cSkyDay,day);
@@ -1837,7 +1837,9 @@ function buildInv(){
 function pickInv(id){ const j=G.bar.indexOf(id); if(j>=0) G.sel=j; else G.bar[G.sel]=id; refreshHotbar(); sndPlace(); toast(nameOf(id)+' → emplacement '+(G.sel+1)); }
 /* ----- fabrication et four ----- */
 const canCraft=r=>r.i.every(([id,n])=>G.inv[id]>=n);
-function doCraft(r){ if(!canCraft(r)) return; r.i.forEach(([id,n])=>takeItem(id,n)); giveItem(r.o,r.q); sndPlace(); renderPanel(); }
+function arcSig(id){ try{ if(window.Arcade&&window.Arcade.ach) window.Arcade.ach(id); }catch(e){} }
+function arcDays(){ try{ if(window.Arcade&&window.Arcade.report&&G.mode==='survie') window.Arcade.report('terra-blocs',G.dayN); if(G.mode==='survie'&&G.dayN>=1) arcSig('terra_nuit'); }catch(e){} }
+function doCraft(r){ if(!canCraft(r)) return; r.i.forEach(([id,n])=>takeItem(id,n)); giveItem(r.o,r.q); if(r.o===202) arcSig('terra_gateau'); sndPlace(); renderPanel(); }
 function fuelUnits(){ let u=G.fuel; for(const f in FUEL) u+=(G.inv[f]||0)*FUEL[f]; return u; }
 function smelt(s,count){
  let n=0;
@@ -2013,7 +2015,7 @@ function finishStart(save){
   if(save.ar) for(let i=0;i<4;i++){ const a=save.ar[i]|0; if(a&&IT[a]&&IT[a].armor&&IT[a].armor.slot===i){ G.ar[i]=a; G.ad[i]=Math.max(1,Math.min(IT[a].du,(save.ad&&save.ad[i])||IT[a].du)); } }
   if(collides(G.pos.x,G.pos.y,G.pos.z)) respawn();
  } else {
-  G.pitch=-.15;
+  G.pitch=-.15; arcSig('terra_monde');
   if(G.want>=0&&BM[Math.floor(G.pos.x)+Math.floor(G.pos.z)*WX]!==G.want) setTimeout(()=>toast('Ce biome n\'est pas dans ce monde : départ ailleurs'),1800);
  }
  if(G.mode==='creatif'&&!G.bar.some(Boolean)) HOT.slice(0,9).forEach((v,i)=>G.bar[i]=v);
@@ -2266,7 +2268,7 @@ function placeBoat(){
  const o=camera.position, dir=new THREE.Vector3(); camera.getWorldDirection(dir);
  for(let t=.5;t<6;t+=.25){ const x=Math.floor(o.x+dir.x*t), y=Math.floor(o.y+dir.y*t), z=Math.floor(o.z+dir.z*t);
   if(solidAt(x,y,z)) break;
-  if(get(x,y,z)===10){ let yy=y; while(get(x,yy+1,z)===10) yy++; if(get(x,yy+1,z)!==0) break; const b=spawnMob('bateau',x+.5,yy+.55,z+.5); b.pet=true; b.yaw=G.yaw; if(G.mode==='survie'){ takeItem(205,1); refreshHotbar(); } sndPlace(); return true; } }
+  if(get(x,y,z)===10){ let yy=y; while(get(x,yy+1,z)===10) yy++; if(get(x,yy+1,z)!==0) break; const b=spawnMob('bateau',x+.5,yy+.55,z+.5); b.pet=true; b.yaw=G.yaw; if(G.mode==='survie'){ takeItem(205,1); refreshHotbar(); } arcSig('terra_bateau'); sndPlace(); return true; } }
  toast('Pose le bateau sur l\'eau'); return true;
 }
 function dismount(){

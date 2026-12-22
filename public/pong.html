@@ -146,6 +146,7 @@ function score(side){
   spawnBurst(ball.x,ball.y,'#ffffff');beep(180,.18,'sawtooth',.06);
   if(left.score>=WIN||right.score>=WIN){
     over=true;running=false;
+    if(mode===1&&left.score>WIN-1&&window.Arcade)Arcade.bump('pong');
     const winner=left.score>WIN-1?(mode===1?'Toi':'Joueur 1'):(mode===1?'CPU ('+ai.label+')':'Joueur 2');
     title.textContent=Math.max(left.score,right.score)+' – '+Math.min(left.score,right.score);
     sub.textContent=winner+' gagne !';menu.classList.remove('hidden');

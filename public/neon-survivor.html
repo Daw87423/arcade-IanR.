@@ -190,7 +190,7 @@ function update(){
   parts=parts.filter(p=>p.life>0);
   if(shake>0)shake*=.85;
 
-  if(P.hp<=0){state='dead';tone(90,.5,'sawtooth',.07);
+  if(P.hp<=0){state='dead';if(window.Arcade)Arcade.report('neon-survivor',kills);tone(90,.5,'sawtooth',.07);
     document.getElementById('deadstats').textContent='Temps '+fmt(t)+' · niveau '+P.level+' · '+kills+' ennemis';
     deadP.classList.remove('hidden');}
 }

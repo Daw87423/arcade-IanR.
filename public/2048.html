@@ -100,7 +100,7 @@ function update(){
     else t.className='tile';t.style.background=v?t.style.background:'transparent';t.style.animation=v?'':'none';
     tilesEl.appendChild(t);
   }));
-  scoreEl.textContent=score;
+  scoreEl.textContent=score; if(window.Arcade)Arcade.day('2048',score);
   if(score>best){best=score;bestEl.textContent=best;scheduleSave2048();}
 }
 function slide(row){

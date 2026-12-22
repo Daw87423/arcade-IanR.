@@ -176,7 +176,7 @@ function newGame(){
   lastFrame=performance.now(); requestAnimationFrame(loop);
 }
 function gameOver(){
-  running=false; Arcade.saveBest('tetris',best);
+  running=false; Arcade.saveBest('tetris',best); if(window.Arcade)Arcade.day('tetris',score);
   ovT.textContent='Perdu';
   ovS.innerHTML='Score : <b style="color:var(--accent)">'+score+'</b> · '+lines+' lignes'+(score>=best&&score>0?'<br>nouveau record ! 🏆':'');
   document.getElementById('play').textContent='Rejouer ▶';

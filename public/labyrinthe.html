@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Labyrinthe 3D</title>
+<script>if(!localStorage.getItem('arcade_token'))location.replace('index.html');</script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:#0b1022;color:#eaf0ff;font-family:"Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    min-height:100dvh;gap:10px;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none}
+  h1{font-size:clamp(18px,5vw,28px);letter-spacing:.35em;font-weight:300;text-transform:uppercase;padding-left:.35em;opacity:.85}
+  .wrap{position:relative;width:min(96vw,820px);aspect-ratio:8/5}
+  canvas{width:100%;height:100%;display:block;border-radius:14px;box-shadow:0 30px 70px -25px #000;background:#000;touch-action:none}
+  .menu{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(8,12,30,.72);
+    backdrop-filter:blur(2px);border-radius:14px;text-align:center;padding:22px}
+  .menu.hidden{display:none}
+  .menu .big{font-size:clamp(20px,5vw,30px);font-weight:300;letter-spacing:.1em}
+  .menu p{font-size:13px;opacity:.75;max-width:46ch;line-height:1.65}
+  button.go{font:inherit;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#0b1022;background:#ffd23a;border:none;border-radius:30px;padding:13px 30px;cursor:pointer;box-shadow:0 0 26px -4px #ffd23a}
+  .hint{font-size:12px;opacity:.5;letter-spacing:.06em;text-align:center;padding:0 10px}
+</style>
+</head>
+<body>
+  <h1>Labyrinthe 3D</h1>
+  <div class="wrap">
+    <canvas id="c" width="480" height="300"></canvas>
+    <div class="menu" id="menu">
+      <div class="big" id="mt">Labyrinthe 3D</div>
+      <p id="mp">Trouve la sortie lumineuse avant la fin du temps. Chaque pièce dorée ajoute 6 secondes, chaque niveau réussi aussi. Plus tu avances, plus le labyrinthe est grand.</p>
+      <button class="go" id="play">Jouer</button>
+    </div>
+  </div>
+  <div class="hint">↑ / Z avancer · ↓ / S reculer · ← → (ou Q / D) tourner · M carte · P pause</div>
+
+<script src="auth.js"></script>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+const menu=document.getElementById('menu'),mt=document.getElementById('mt'),mp=document.getElementById('mp'),playBtn=document.getElementById('play');
+let AC=null;
+function tone(f,d,type,v){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const o=AC.createOscillator(),g=AC.createGain(); o.type=type||'sine'; o.frequency.value=f; g.gain.value=v||.05; g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d); o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+d); }catch(e){} }
+
+// ── sprites (pièce et sortie) dessinés une fois ──
+function mkSprite(draw){ const c=document.createElement('canvas'); c.width=c.height=64; draw(c.getContext('2d')); return c; }
+const COIN=mkSprite(g=>{ const gr=g.createRadialGradient(32,32,4,32,32,30); gr.addColorStop(0,'#fff6b0'); gr.addColorStop(.5,'#ffd23a'); gr.addColorStop(1,'rgba(255,170,0,0)'); g.fillStyle=gr; g.beginPath(); g.arc(32,32,30,0,7); g.fill();
+  g.fillStyle='#c98a00'; g.beginPath(); g.arc(32,32,15,0,7); g.fill(); g.fillStyle='#ffe066'; g.beginPath(); g.arc(32,32,12,0,7); g.fill(); g.fillStyle='#c98a00'; g.fillRect(30,22,4,20); });
+const EXIT=mkSprite(g=>{ for(let i=0;i<5;i++){ g.strokeStyle='rgba(60,255,200,'+(0.9-i*.15)+')'; g.lineWidth=5-i*.6; g.beginPath(); g.ellipse(32,32,28-i*5,30-i*5,0,0,7); g.stroke(); }
+  const gr=g.createRadialGradient(32,32,2,32,32,18); gr.addColorStop(0,'#ffffff'); gr.addColorStop(1,'rgba(60,255,200,0)'); g.fillStyle=gr; g.beginPath(); g.arc(32,32,18,0,7); g.fill(); });
+
+// ── état ──
+let state='menu',level=1,score=0,best=0,timeLeft=0,coins=0,N=0,map=[],visited=null,sprites=[],showMap=true,banner='',bannerT=0,levelT=0;
+let px=1.5,py=1.5,ang=0,exitC=null,sinceHint=0;
+const keys={}; const zbuf=new Float32Array(W);
+const FOV=0.66;
+
+function carve(n){
+  N=2*n+1; map=[]; for(let y=0;y<N;y++){ map.push(new Array(N).fill(1)); }
+  const st=[[0,0]], seen=new Set(['0,0']); map[1][1]=0;
+  while(st.length){
+    const [cx,cy]=st[st.length-1], opts=[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>{ const nx=cx+dx,ny=cy+dy; return nx>=0&&ny>=0&&nx<n&&ny<n&&!seen.has(nx+','+ny); });
+    if(!opts.length){ st.pop(); continue; }
+    const [dx,dy]=opts[Math.floor(Math.random()*opts.length)], nx=cx+dx,ny=cy+dy;
+    map[2*cy+1+dy][2*cx+1+dx]=0; map[2*ny+1][2*nx+1]=0; seen.add(nx+','+ny); st.push([nx,ny]);
+  }
+  // quelques raccourcis pour éviter un labyrinthe trop « parfait »
+  let extra=Math.floor(n*n*.07);
+  for(let k=0;k<extra*6&&extra>0;k++){ const x=1+Math.floor(Math.random()*(N-2)), y=1+Math.floor(Math.random()*(N-2)); if(map[y][x]===1&&x%2+y%2===1){ map[y][x]=0; extra--; } }
+}
+function farthest(){
+  const d=Array.from({length:N},()=>new Array(N).fill(-1)); d[1][1]=0; const q=[[1,1]]; let last=[1,1];
+  for(let i=0;i<q.length;i++){ const [x,y]=q[i]; last=[x,y]; for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx=x+dx,ny=y+dy; if(map[ny][nx]===0&&d[ny][nx]<0){ d[ny][nx]=d[y][x]+1; q.push([nx,ny]); } } }
+  return {last,d};
+}
+function startLevel(){
+  const n=Math.min(16,4+level);
+  carve(n); const {last,d}=farthest(); exitC=last; px=1.5; py=1.5;
+  // oriente le joueur vers un couloir ouvert
+  ang=map[1][2]===0?0:Math.PI/2;
+  visited=Array.from({length:N},()=>new Uint8Array(N));
+  sprites=[{x:last[0]+.5,y:last[1]+.5,img:EXIT,kind:'exit',s:.9}];
+  const cells=[]; for(let y=1;y<N;y+=2)for(let x=1;x<N;x+=2){ if((x===1&&y===1)||(x===last[0]&&y===last[1])) continue; if(d[y][x]>4) cells.push([x,y]); }
+  for(let i=0;i<Math.min(9,3+Math.floor(level/2))&&cells.length;i++){ const k=Math.floor(Math.random()*cells.length), [x,y]=cells.splice(k,1)[0]; sprites.push({x:x+.5,y:y+.5,img:COIN,kind:'coin',s:.45}); }
+  levelT=0; sinceHint=0; coins=0;
+}
+function newGame(){ level=1; score=0; timeLeft=90; startLevel(); state='play'; menu.classList.add('hidden'); banner='Niveau 1'; bannerT=1.8; last=performance.now(); }
+function endGame(){
+  state='over'; if(score>best) best=score;
+  if(window.Arcade){ Arcade.saveBest('labyrinthe',score); Arcade.day('labyrinthe',score); }
+  mt.textContent='Temps écoulé'; mp.innerHTML='Score : <b style="color:#ffd23a">'+score+'</b> · niveau '+level+'<br>Record : <b>'+best+'</b>';
+  playBtn.textContent='Rejouer'; menu.classList.remove('hidden'); tone(140,.5,'sawtooth',.06);
+}
+
+// ── contrôles ──
+const FW=['w','z','arrowup'],BK=['s','arrowdown'],TL=['q','a','arrowleft'],TR=['d','arrowright'];
+addEventListener('keydown',e=>{ const k=e.key.toLowerCase(); keys[k]=true;
+  if(k==='m'){ showMap=!showMap; }
+  if((k==='p'||k==='escape')&&state==='play'){ state='pause'; mt.textContent='Pause'; mp.textContent='Appuie sur Jouer (ou P) pour reprendre.'; playBtn.textContent='Reprendre'; menu.classList.remove('hidden'); }
+  else if(k==='p'&&state==='pause'){ resume(); }
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault(); });
+addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=false; });
+addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; });
+function resume(){ if(state!=='pause') return; state='play'; menu.classList.add('hidden'); last=performance.now(); }
+playBtn.onclick=()=>{ tone(660,.1); if(state==='pause') resume(); else newGame(); };
+if(window.Arcade){ Arcade.onHide(()=>{ if(state==='play'){ state='pause'; mt.textContent='Pause'; mp.textContent='Appuie sur Reprendre pour continuer.'; playBtn.textContent='Reprendre'; menu.classList.remove('hidden'); } }); Arcade.loadBest('labyrinthe').then(b=>{ if(b>best) best=b; }).catch(()=>{}); }
+const any=l=>l.some(k=>keys[k]);
+
+// ── mise à jour ──
+function solid(x,y){ const mx=Math.floor(x),my=Math.floor(y); return mx<0||my<0||mx>=N||my>=N||map[my][mx]===1; }
+function tryMove(nx,ny){ const r=.22;
+  if(!solid(nx+Math.sign(nx-px)*r,py)&&!solid(nx+Math.sign(nx-px)*r,py+r)&&!solid(nx+Math.sign(nx-px)*r,py-r)) px=nx;
+  if(!solid(px,ny+Math.sign(ny-py)*r)&&!solid(px+r,ny+Math.sign(ny-py)*r)&&!solid(px-r,ny+Math.sign(ny-py)*r)) py=ny; }
+function update(dt){
+  const turn=(any(TR)?1:0)-(any(TL)?1:0), mv=(any(FW)?1:0)-(any(BK)?1:0);
+  ang+=turn*2.3*dt; const sp=2.7*mv*dt; if(mv) tryMove(px+Math.cos(ang)*sp,py+Math.sin(ang)*sp);
+  timeLeft-=dt; levelT+=dt; sinceHint+=dt; if(bannerT>0) bannerT-=dt;
+  const cx=Math.floor(px),cy=Math.floor(py); for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){ const x=cx+dx,y=cy+dy; if(x>=0&&y>=0&&x<N&&y<N) visited[y][x]=1; }
+  for(let i=sprites.length-1;i>=0;i--){ const s=sprites[i]; if(Math.hypot(s.x-px,s.y-py)<.5){
+    if(s.kind==='coin'){ sprites.splice(i,1); coins++; timeLeft+=6; score+=25; tone(900,.08,'triangle'); setTimeout(()=>tone(1300,.1,'triangle'),70); banner='+6 s'; bannerT=.7; }
+    else { levelDone(); return; } } }
+  if(timeLeft<=0){ timeLeft=0; endGame(); }
+}
+function levelDone(){
+  const gain=100*level+Math.floor(timeLeft); score+=gain; timeLeft+=20+Math.min(16,4+level)*2;
+  tone(520,.12,'sine'); setTimeout(()=>tone(780,.15,'sine'),110); setTimeout(()=>tone(1040,.2,'sine'),240);
+  if(window.Arcade) Arcade.report('labyrinthe',score);
+  level++; startLevel(); banner='Niveau '+(level-1)+' réussi ! +'+gain; bannerT=2.2;
+}
+
+// ── rendu ──
+function render(){
+  const hue=(level*47+190)%360;
+  let g=ctx.createLinearGradient(0,0,0,H/2); g.addColorStop(0,'hsl('+hue+',45%,6%)'); g.addColorStop(1,'hsl('+hue+',40%,16%)'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H/2);
+  g=ctx.createLinearGradient(0,H/2,0,H); g.addColorStop(0,'hsl('+hue+',25%,10%)'); g.addColorStop(1,'hsl('+hue+',20%,22%)'); ctx.fillStyle=g; ctx.fillRect(0,H/2,W,H/2);
+  const dx=Math.cos(ang),dy=Math.sin(ang),plx=-dy*FOV,ply=dx*FOV;
+  for(let x=0;x<W;x++){
+    const cam=2*x/W-1, rdx=dx+plx*cam, rdy=dy+ply*cam; let mx=Math.floor(px),my=Math.floor(py);
+    const ddx=Math.abs(1/(rdx||1e-9)), ddy=Math.abs(1/(rdy||1e-9)); let sx,sy,sdx,sdy;
+    if(rdx<0){ sx=-1; sdx=(px-mx)*ddx; } else { sx=1; sdx=(mx+1-px)*ddx; }
+    if(rdy<0){ sy=-1; sdy=(py-my)*ddy; } else { sy=1; sdy=(my+1-py)*ddy; }
+    let side=0,hit=0,guard=0;
+    while(!hit&&guard++<64){ if(sdx<sdy){ sdx+=ddx; mx+=sx; side=0; } else { sdy+=ddy; my+=sy; side=1; }
+      if(mx<0||my<0||mx>=N||my>=N){ hit=1; break; } if(map[my][mx]===1) hit=1; }
+    const dist=Math.max(.05,side===0?sdx-ddx:sdy-ddy); zbuf[x]=dist;
+    const h=Math.min(H*2,H/dist), top=(H-h)/2;
+    let wx=side===0?py+dist*rdy:px+dist*rdx; wx-=Math.floor(wx);
+    const light=Math.max(.12,1-dist/9)*(side?.72:1), brick=(wx*4)%1<.05;
+    ctx.fillStyle='hsl('+hue+',55%,'+(brick?22*light:46*light)+'%)'; ctx.fillRect(x,top,1,h);
+    ctx.fillStyle='rgba(0,0,0,'+(.28*light)+')'; for(let k=1;k<5;k++) ctx.fillRect(x,top+h*k/5,1,Math.max(1,h*.012));
+  }
+  // sprites triés du plus loin au plus proche
+  const det=1/(plx*dy-dx*ply), list=sprites.map(s=>{ const sx=s.x-px,sy=s.y-py; return {s,tx:det*(dy*sx-dx*sy),ty:det*(-ply*sx+plx*sy)}; }).filter(o=>o.ty>.15).sort((a,b)=>b.ty-a.ty);
+  const t=performance.now()/1000;
+  for(const o of list){
+    const sp=o.s, size=Math.abs(H/o.ty)*sp.s, cx=(W/2)*(1+o.tx/o.ty), coin=sp.kind==='coin', bob=coin?Math.sin(t*3+sp.x)*H/o.ty*.05:0;
+    const ytop=H/2-size/2+bob+(coin?H/o.ty*.18:0), x0=Math.floor(cx-size/2);
+    for(let x=Math.max(0,x0);x<Math.min(W,x0+size);x++){ if(zbuf[x]<o.ty) continue; const sxp=Math.min(63,Math.floor((x-x0)/size*64)); ctx.drawImage(sp.img,sxp,0,1,64,x,ytop,1,size); }
+  }
+  hud();
+}
+function hud(){
+  ctx.font='700 14px system-ui,sans-serif'; ctx.textBaseline='top'; ctx.fillStyle='rgba(0,0,0,.45)'; ctx.fillRect(0,0,W,24);
+  ctx.fillStyle='#eaf0ff'; ctx.textAlign='left'; ctx.fillText('Niveau '+level,8,4);
+  ctx.textAlign='center'; ctx.fillStyle=timeLeft<15?'#ff6b6b':'#ffd23a'; ctx.fillText('⏱ '+Math.ceil(timeLeft)+' s',W/2,4);
+  ctx.textAlign='right'; ctx.fillStyle='#eaf0ff'; ctx.fillText('Score '+score+' · 🪙 '+coins,W-8,4);
+  if(showMap){ const cs=Math.max(2,Math.min(6,Math.floor(100/N))), ox=8,oy=30; ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(ox-3,oy-3,N*cs+6,N*cs+6);
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){ if(!visited[y][x]) continue; ctx.fillStyle=map[y][x]?'#4a5a9a':'#1c2442'; ctx.fillRect(ox+x*cs,oy+y*cs,cs,cs); }
+    for(const s of sprites){ if(s.kind==='exit'&&!visited[Math.floor(s.y)][Math.floor(s.x)]) continue; if(!visited[Math.floor(s.y)][Math.floor(s.x)]) continue; ctx.fillStyle=s.kind==='exit'?'#3cffc8':'#ffd23a'; ctx.fillRect(ox+s.x*cs-cs/2,oy+s.y*cs-cs/2,cs,cs); }
+    const ppx=ox+px*cs,ppy=oy+py*cs; ctx.fillStyle='#fff'; ctx.beginPath(); ctx.moveTo(ppx+Math.cos(ang)*cs*1.6,ppy+Math.sin(ang)*cs*1.6); ctx.lineTo(ppx+Math.cos(ang+2.5)*cs,ppy+Math.sin(ang+2.5)*cs); ctx.lineTo(ppx+Math.cos(ang-2.5)*cs,ppy+Math.sin(ang-2.5)*cs); ctx.fill(); }
+  if(sinceHint>60&&exitC){ const a=Math.atan2(exitC[1]+.5-py,exitC[0]+.5-px)-ang; ctx.save(); ctx.translate(W/2,38); ctx.rotate(a+Math.PI/2); ctx.fillStyle='#3cffc8'; ctx.beginPath(); ctx.moveTo(0,-11); ctx.lineTo(8,8); ctx.lineTo(0,4); ctx.lineTo(-8,8); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  if(bannerT>0&&banner){ ctx.globalAlpha=Math.min(1,bannerT*2); ctx.textAlign='center'; ctx.font='700 22px system-ui,sans-serif'; ctx.fillStyle='#fff'; ctx.strokeStyle='#000'; ctx.lineWidth=4; ctx.strokeText(banner,W/2,H*.18); ctx.fillText(banner,W/2,H*.18); ctx.globalAlpha=1; }
+}
+let last=performance.now();
+function loop(now){
+  requestAnimationFrame(loop); const dt=Math.min(.05,(now-last)/1000); last=now;
+  if(state==='play') update(dt);
+  if(state!=='menu'&&map.length) render(); else { ctx.fillStyle='#0b1022'; ctx.fillRect(0,0,W,H); }
+}
+requestAnimationFrame(loop);
+window.__lab={get s(){return {state,level,score,timeLeft,coins,px,py,ang,N,exitC};},get map(){return map;},set pos(v){px=v[0];py=v[1];},set time(v){timeLeft=v;},add(s){sprites.push(s);},get sprites(){return sprites;}};
+</script>
+<script>Arcade.touchPad({up:'w',down:'s',left:'q',right:'d'});</script>
+</body>
+</html>

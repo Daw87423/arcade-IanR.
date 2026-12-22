@@ -107,6 +107,7 @@ function burst(x,y){for(let i=0;i<26;i++){const a=Math.random()*Math.PI*2,s=2+Ma
 function die(){ if(dead)return; dead=true; deadT=0; running=false; holding=false;
   burst(CUBEX+S/2, cube.y+S/2); tone(120,.4,'sawtooth',.07);
   best=Math.max(best,Math.floor(dist/10));if(window.Arcade)Arcade.saveBest('geometrydash',best);
+  if(window.Arcade)Arcade.day('geometrydash',Math.floor(dist/10));
 }
 
 // ---- update ----

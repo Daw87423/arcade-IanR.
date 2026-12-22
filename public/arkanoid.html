@@ -249,7 +249,7 @@ function update(dt) {
 function gameOver() {
   running = false;
   if (raf) cancelAnimationFrame(raf);
-  Arcade.saveBest('arkanoid', score);
+  Arcade.saveBest('arkanoid', score); if(window.Arcade)Arcade.day('arkanoid',score);
   ovT.textContent = 'Partie terminée';
   ovS.innerHTML = `Score&nbsp;: <b>${score}</b> — Niveau atteint&nbsp;: <b>${level}</b><br>Record&nbsp;: <b>${best}</b>`;
   document.getElementById('playBtn').textContent = 'Rejouer ▶';

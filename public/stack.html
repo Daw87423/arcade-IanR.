@@ -62,7 +62,7 @@ function drop(){
   const left=Math.max(cur.x,prev.x),right=Math.min(cur.x+cur.w,prev.x+prev.w),ov=right-left;
   if(ov<=0){ // miss -> fall, game over
     slices.push({x:cur.x,w:cur.w,i:cur.i,hue:cur.hue,vx:cur.dir*2,vy:0,rot:0,life:1});
-    state='over';best=Math.max(best,score);if(window.Arcade)Arcade.report('stack',score);tone(120,.4,'sawtooth',.06);
+    state='over';best=Math.max(best,score);if(window.Arcade)Arcade.report('stack',score);if(window.Arcade)Arcade.day('stack',score);tone(120,.4,'sawtooth',.06);
     menu.querySelector('.big').textContent='Score : '+score;
     menu.querySelector('p').textContent='Meilleur : '+best;
     document.getElementById('play').textContent='Rejouer';menu.classList.remove('hidden');return;

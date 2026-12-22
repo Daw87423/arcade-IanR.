@@ -266,7 +266,7 @@ function hitShip(){
   lives--; if(lives<=0){gameOver();return;}
   ship=mkShip(); invT=2.5;
 }
-function gameOver(){ phase='dead'; if(window.Arcade) Arcade.saveBest('asteroides', score); }
+function gameOver(){ phase='dead'; if(window.Arcade){ Arcade.saveBest('asteroides', score); Arcade.day('asteroides', score); } }
 
 // ── Rendu ──────────────────────────────────────────────────
 function draw(now){

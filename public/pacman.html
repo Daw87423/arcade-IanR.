@@ -418,7 +418,7 @@ function levelClear(){
 function gameOver(){
   running=false; dead=true;
   if(raf) cancelAnimationFrame(raf);
-  Arcade.saveBest(bestKey(),score);
+  Arcade.saveBest(bestKey(),score); if(window.Arcade)Arcade.day('pacman',score);
   ovT.textContent='Partie terminée';
   ovS.innerHTML='Score&nbsp;: <b>'+score+'</b><br>Record&nbsp;: <b>'+Math.max(best,score)+'</b>';
   document.getElementById('play').textContent='Rejouer ▶';

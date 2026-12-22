@@ -408,7 +408,7 @@ function hitPlayer() {
 function gameOver() {
   running=false;
   if (raf) cancelAnimationFrame(raf);
-  Arcade.saveBest('spaceinvaders',score);
+  Arcade.saveBest('spaceinvaders',score); if(window.Arcade)Arcade.day('spaceinvaders',score);
   ovT.textContent='Partie terminée';
   ovS.innerHTML=`Score&nbsp;: <b>${score}</b><br>Record&nbsp;: <b>${Math.max(best,score)}</b>`;
   playBtn.textContent='Rejouer ▶';

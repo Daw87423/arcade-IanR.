@@ -26,10 +26,10 @@
     document.body.appendChild(b);
   }
   function esc(s){ return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
-  function showToast(title, text) {
+  function showToast(title, text, icon) {
     const t = document.createElement('div');
     t.style.cssText = 'pointer-events:auto;max-width:340px;background:#12121f;border:1px solid rgba(176,107,255,.5);border-left:4px solid #b06bff;color:#f0f2ff;border-radius:12px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.5);font-family:system-ui,-apple-system,sans-serif;font-size:14px;opacity:0;transform:translateY(-8px);transition:opacity .2s,transform .2s';
-    t.innerHTML = '<div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#b06bff;font-weight:700;margin-bottom:3px">✉ ' + esc(title) + '</div>' + esc(text);
+    t.innerHTML = '<div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#b06bff;font-weight:700;margin-bottom:3px">' + (icon || '✉') + ' ' + esc(title) + '</div>' + esc(text);
     toastHost().appendChild(t);
     requestAnimationFrame(() => { t.style.opacity = '1'; t.style.transform = 'translateY(0)'; });
     setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 250); }, 7000);
@@ -48,6 +48,7 @@
         if (r.status >= 500) { if (navigator.onLine !== false) netBanner(true); } else netBanner(false);
         // session expirée ou supprimée (ex. mot de passe changé ailleurs) : retour à l'écran de connexion
         if (r.status === 401 && d && d.error === 'Session invalide' && !/(^|\/)(index\.html)?$/.test(location.pathname)) { this.clear(); location.replace('index.html'); }
+        if (path === 'score' && r.ok && d && d.scores) { try { Arcade._onScore(d); } catch (_) {} }
         return { ok: r.ok, status: r.status, data: d };
       } catch (e) {
         if (navigator.onLine !== false) { netBanner(true); clearTimeout(netTimer); netTimer = setTimeout(() => netBanner(false), 20000); }
@@ -75,6 +76,7 @@
     // +1 sur un compteur cumulé (victoires, etc.)
     async bump(game) {
       const t = this.token(); if (!t) return;
+      Arcade._dayAdd(game, 1);
       const b = await this.getBest(game);
       await this.saveBest(game, b + 1);
     },
@@ -124,12 +126,13 @@
      Arcade.touchPad({ up:'w', down:'s', left:'a', right:'d', repeat:150, buttons:[{label:'💣', key:' '}] })
      Elle simule des touches clavier : le jeu n'a rien d'autre à gérer. */
   /* Réglages globaux (son, effets lumineux, taille des boutons tactiles) : stockés dans le navigateur, appliqués par chaque page. */
-  const ST_KEY = 'arcade_settings', ST_DEF = { sound: true, fx: true, tsize: 'M' };
+  const ST_KEY = 'arcade_settings', ST_DEF = { sound: true, fx: true, tsize: 'M', theme: 'dark' };
   Arcade.settings = function () { let o = {}; try { o = JSON.parse(localStorage.getItem(ST_KEY)) || {}; } catch (_) {} return Object.assign({}, ST_DEF, o); };
   Arcade.setSettings = function (o) { const n = Object.assign(Arcade.settings(), o); try { localStorage.setItem(ST_KEY, JSON.stringify(n)); } catch (_) {} Arcade.applySettings(); return n; };
   Arcade.applySettings = function () {
     const st = Arcade.settings(), de = document.documentElement;
     de.setAttribute('data-fx', st.fx ? 'on' : 'off');
+    de.setAttribute('data-theme', st.theme === 'light' || st.theme === 'neon' ? st.theme : 'dark');
     de.style.setProperty('--arcpad-scale', st.tsize === 'S' ? '.8' : st.tsize === 'L' ? '1.25' : '1');
     window.__arcSound = !!st.sound; window.__arcFx = !!st.fx;
     document.querySelectorAll('audio,video').forEach(m => { m.muted = !st.sound; });
@@ -193,6 +196,89 @@
     (o.buttons || []).forEach(x => { const b = document.createElement('button'); b.textContent = x.label; if (x.title) b.setAttribute('aria-label', x.title); bind(b, x.key, x.repeat || 0); ab.appendChild(b); });
     root.appendChild(dp); root.appendChild(ab); document.body.appendChild(root);
   };
+  // ---------- Succès (partagés : profil + notifications) ----------
+  let catP = null;
+  const catalog = () => catP || (catP = fetch('games.json', { cache: 'no-cache' }).then(r => r.json()).then(j => j.games || []).catch(() => []));
+  // ctx : { sc, pl, op, ac, top, keys, daily }  → [[catégorie, [[icône, nom, description, valeur, objectif]]]]
+  Arcade.achDefs = function (c) {
+    const sc = c.sc || {}, ac = c.ac || {}, pl = c.pl || {}, op = c.op || {};
+    const sumPl = Object.values(pl).reduce((a, b) => a + (+b || 0), 0), sumOp = Object.values(op).reduce((a, b) => a + (+b || 0), 0), total = Math.max(sumPl, sumOp);
+    const opened = new Set(Object.keys(op).filter(k => op[k] > 0));
+    (c.cat || []).forEach(g => { if ((g.scores || []).some(k => pl[k.k] > 0)) opened.add(g.id); });
+    const keys = c.keys || [], recs = keys.filter(k => sc[k] > 0).length, top = c.top || {};
+    let podium = 0, first = 0;
+    for (const k of keys) { const l = top[k]; if (!l || l.length < 2) continue; const i = l.findIndex(e => e.me && !e.rank); if (i >= 0) { podium = 1; if (i === 0) first = 1; } }
+    const best = (c.daily && c.daily.best) || 0;
+    return [
+      ['Premiers pas', [['🧭', 'Curieux', 'Ouvrir 5 jeux différents', opened.size, 5], ['🗺️', 'Explorateur', 'Ouvrir 15 jeux différents', opened.size, 15], ['🎮', 'Habitué', 'Lancer 50 parties', total, 50]]],
+      ['Records', [['🧱', 'Tetris', 'Atteindre 1 000 points à Tetris', sc.tetris || 0, 1000], ['🔢', '2048', 'Faire 2 048 points à 2048', sc['2048'] || 0, 2048], ['🐍', 'Serpent', 'Atteindre 50 à Snake', sc.snake || 0, 50], ['🔴', 'Stratège', 'Gagner 3 fois à Puissance 4 en difficile', sc.p4_hard || 0, 3]]],
+      ['Régularité', [['⭐', 'Touche-à-tout', 'Avoir un record dans 5 jeux', recs, 5], ['🌟', 'Pro des arcades', 'Avoir un record dans 10 jeux', recs, 10]]],
+      ['Classements', [['🏅', 'Sur le podium', 'Être sur le podium d’un jeu', podium, 1], ['🥇', 'Numéro 1', 'Être premier dans un jeu', first, 1]]],
+      ['Défis du jour', [['🎯', 'Défi relevé', 'Réussir un défi du jour', best, 1], ['🔥', 'En série', 'Réussir le défi 3 jours de suite', best, 3], ['🚀', 'Inarrêtable', 'Réussir le défi 7 jours de suite', best, 7]]],
+      ['Terra Blocs', [['🌍', 'Bâtisseur', 'Créer un monde', ac.terra_monde ? 1 : 0, 1], ['🐴', 'Cavalier', 'Dompter un cheval', ac.terra_cheval ? 1 : 0, 1], ['🐺', 'Ami des loups', 'Apprivoiser un loup', ac.terra_loup ? 1 : 0, 1], ['⛵', 'Marin', 'Poser un bateau sur l’eau', ac.terra_bateau ? 1 : 0, 1], ['🎂', 'Pâtissier', 'Cuisiner un gâteau', ac.terra_gateau ? 1 : 0, 1], ['🌙', 'Survivant', 'Survivre à une nuit en mode Survie', ac.terra_nuit ? 1 : 0, 1]]]
+    ];
+  };
+  // Compare avec les succès déjà vus : affiche une notification pour chaque nouveau. Première fois : on mémorise sans notifier.
+  Arcade._lastTop = null; let achBusy = false;
+  Arcade.achCheck = async function (d, top) {
+    if (achBusy || !d || !d.scores) return; achBusy = true;
+    try {
+      const cat = await catalog(), keys = []; cat.forEach(g => (g.scores || []).forEach(k => keys.push(k.k)));
+      if (top) Arcade._lastTop = top;
+      const defs = Arcade.achDefs({ sc: d.scores, pl: d.plays, op: d.opened, ac: d.ach, top: Arcade._lastTop, keys, cat, daily: d.daily });
+      const done = []; defs.forEach(([, l]) => l.forEach(a => { if (a[3] >= a[4]) done.push(a[1]); }));
+      let seen = null; try { seen = JSON.parse(localStorage.getItem('arcade_ach_seen')); } catch (_) {}
+      if (!Array.isArray(seen)) { localStorage.setItem('arcade_ach_seen', JSON.stringify(done)); return; }
+      const fresh = done.filter(n => !seen.includes(n));
+      if (fresh.length) {
+        localStorage.setItem('arcade_ach_seen', JSON.stringify(seen.concat(fresh)));
+        defs.forEach(([, l]) => l.forEach(a => { if (fresh.includes(a[1])) showToast('Succès débloqué', a[0] + ' ' + a[1] + ' — ' + a[2], '🏆'); }));
+      }
+    } finally { achBusy = false; }
+  };
+  Arcade._onScore = function (d) { if (d.daily) { try { localStorage.setItem('arcade_daily', JSON.stringify(d.daily)); } catch (_) {} } Arcade.achCheck(d); };
+
+  // ---------- Défi du jour : même défi pour tous, tiré de la date ----------
+  const POOL = [
+    { g: 'snake', n: 'Snake', t: [12, 20, 30], f: t => 'Atteins ' + t + ' points à Snake' },
+    { g: 'tetris', n: 'Tetris', t: [300, 600, 1000], f: t => 'Marque ' + t + ' points à Tetris' },
+    { g: '2048', n: '2048', t: [1000, 2000, 3000], f: t => 'Atteins ' + t + ' points à 2048' },
+    { g: 'arkanoid', n: 'Arkanoid', t: [300, 600, 1000], f: t => 'Marque ' + t + ' points à Arkanoid' },
+    { g: 'asteroides', n: 'Astéroïdes', t: [500, 1000, 2000], f: t => 'Marque ' + t + ' points à Astéroïdes' },
+    { g: 'spaceinvaders', n: 'Space Invaders', t: [300, 600, 1000], f: t => 'Marque ' + t + ' points à Space Invaders' },
+    { g: 'pacman', n: 'Pac-Man', t: [800, 1500, 2500], f: t => 'Marque ' + t + ' points à Pac-Man' },
+    { g: 'stack', n: 'Stack', t: [8, 15, 25], f: t => 'Empile ' + t + ' étages à Stack' },
+    { g: 'neon-survivor', n: 'Néon Survivor', t: [25, 50, 100], f: t => 'Bats ' + t + ' ennemis à Néon Survivor' },
+    { g: 'geometrydash', n: 'Geometry Dash', t: [30, 60, 100], f: t => 'Atteins ' + t + ' en distance à Geometry Dash' },
+    { g: 'labyrinthe', n: 'Labyrinthe 3D', t: [300, 700, 1300], f: t => 'Marque ' + t + ' points au Labyrinthe 3D' },
+    { g: 'pong', n: 'Pong', t: [1, 1, 2], f: t => 'Gagne ' + t + ' partie' + (t > 1 ? 's' : '') + ' de Pong contre l’ordi' },
+    { g: 'morpion', n: 'Morpion', t: [1, 2, 3], f: t => 'Gagne ' + t + ' fois au Morpion contre l’ordi' },
+    { g: 'motus', n: 'Motus', t: [1, 1, 2], f: t => 'Trouve ' + t + ' mot' + (t > 1 ? 's' : '') + ' à Motus' },
+    { g: 'bataille-navale', n: 'Bataille navale', t: [1, 1, 1], f: () => 'Gagne une Bataille navale' }
+  ];
+  const pad = n => (n < 10 ? '0' : '') + n;
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  Arcade.today = today;
+  Arcade.dailyChallenge = function (date) {
+    date = date || today(); let h = 2166136261;
+    for (let i = 0; i < date.length; i++) { h ^= date.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    const e = POOL[h % POOL.length], lv = (h >>> 8) % 3, t = e.t[lv];
+    return { date, game: e.g, name: e.n, target: t, text: e.f(t), level: lv };
+  };
+  const dayState = () => { let o = null; try { o = JSON.parse(localStorage.getItem('arcade_day')); } catch (_) {} const d = today(); if (!o || o.d !== d) o = { d, p: {}, done: false }; return o; };
+  Arcade.dailyProgress = function () { const ch = Arcade.dailyChallenge(), o = dayState(); return { ch, value: o.p[ch.game] || 0, done: !!o.done }; };
+  function dayCommit(o, game) {
+    try { localStorage.setItem('arcade_day', JSON.stringify(o)); } catch (_) {}
+    const ch = Arcade.dailyChallenge();
+    if (!o.done && game === ch.game && (o.p[game] || 0) >= ch.target) {
+      o.done = true; try { localStorage.setItem('arcade_day', JSON.stringify(o)); } catch (_) {}
+      showToast('Défi du jour réussi !', ch.text + ' — bravo !', '🎯');
+      const t = Arcade.token(); if (t) Arcade.api('score', { token: t, daily: ch.date });
+    }
+  }
+  Arcade.day = function (game, score) { score = Number(score); if (!(score > 0)) return; const o = dayState(); o.p[game] = Math.max(o.p[game] || 0, score); dayCommit(o, game); };
+  Arcade._dayAdd = function (game, n) { const o = dayState(); o.p[game] = (o.p[game] || 0) + n; dayCommit(o, game); };
+
   window.Arcade = Arcade;
   if (Arcade.token() && !localStorage.getItem('arcade_isadmin')) Arcade.startHeartbeat();
 

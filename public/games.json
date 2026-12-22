@@ -433,6 +433,24 @@
      "l": "niveaux"
     }
    ]
+  },
+  {
+   "id": "labyrinthe",
+   "name": "Labyrinthe 3D",
+   "desc": "Trouve la sortie en vue à la première personne avant la fin du temps. Pièces, niveaux de plus en plus grands.",
+   "color": "#ffd23a",
+   "icon": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 34 34\" fill=\"none\"><path d=\"M4 4h26v26H4z\" stroke=\"#ffd23a\" stroke-width=\"2.2\"/><path d=\"M4 12h14M18 12V4M10 30V20h14V12M24 20h6M10 20V12\" stroke=\"#ffd23a\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><circle cx=\"27\" cy=\"27\" r=\"2.6\" fill=\"#3cffc8\"/></svg>",
+   "cat": [
+    "aventure",
+    "action"
+   ],
+   "scores": [
+    {
+     "k": "labyrinthe",
+     "l": "points"
+    }
+   ],
+   "added": "2026-12-22"
   }
  ]
 }

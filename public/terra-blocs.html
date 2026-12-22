@@ -135,6 +135,8 @@ button.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #4
   <div class="help" id="menuMsg" style="color:#ffd34d;min-height:16px"></div>
   <div class="wh">Mes mondes</div><div id="worlds"></div>
   <div class="row"><button class="btn mini" id="bImport" type="button">📥 Importer un monde (.terra)</button><input type="file" id="impFile" accept=".terra,.json,application/json,application/gzip" style="display:none"></div>
+  <div class="row" id="cloudRow" style="display:none"><button class="btn mini" id="bCloud" type="button">☁️ Mes mondes dans le cloud</button></div>
+  <div id="cloudBox" style="display:none;margin-top:8px;text-align:left"></div>
   <div class="help" id="helpTxt"></div>
   <div class="row"><a href="index.html" style="color:#9bc4ff;font-size:14px" id="back">← Retour à l'arcade</a></div>
 </div>
@@ -1962,6 +1964,7 @@ function saveGame(){
  if(!G.running) return;
  try{
   const ed=[]; G.edits.forEach((v,k)=>ed.push(k,v));
+  setTimeout(cloudTick,50);
   writeSave(G.slot||1,JSON.stringify({v:4,name:G.wname||'',ts:Date.now(),bed:G.bed||null,seed:G.seed,mode:G.mode,ed,pos:[G.pos.x,G.pos.y,G.pos.z],yaw:G.yaw,pitch:G.pitch,t:G.t,inv:G.inv.slice(0,256),seen:G.seen.slice(0,256),dur:G.dur.slice(0,256),fuel:G.fuel,bar:G.bar.slice(0,9),sel:G.sel,hp:G.hp,ar:G.ar,ad:G.ad,dn:G.dayN,fd:G.food,en:ENM,ho:mobs.filter(m=>m.key==='cheval'&&m.tamed).map(m=>[+m.pos.x.toFixed(1),+m.pos.y.toFixed(1),+m.pos.z.toFixed(1),Math.round(m.hp),m.saddled?1:0,m.coat|0,m.harm|0,m.shoes?1:0]),lo:mobs.filter(m=>m.key==='loup'&&m.tamed).map(m=>[+m.pos.x.toFixed(1),+m.pos.y.toFixed(1),+m.pos.z.toFixed(1),Math.round(m.hp)]),bo:mobs.filter(m=>m.key==='bateau').map(m=>[+m.pos.x.toFixed(1),+m.pos.y.toFixed(1),+m.pos.z.toFixed(1)]),go:mobs.filter(m=>m.def.kind==='g').map(m=>[+m.pos.x.toFixed(1),+m.pos.y.toFixed(1),+m.pos.z.toFixed(1),Math.round(m.hp)]),dr:drops.slice(0,220).map(d=>[d.id,d.n,+d.x.toFixed(2),+d.y.toFixed(2),+d.z.toFixed(2),Math.floor(d.age),d.life,d.death?1:0]),ch:Array.from(G.chests,e=>[e[0],e[1]])}));
  }catch(e){}
 }
@@ -2077,7 +2080,55 @@ async function importWorld(file){
 }
 $('bImport').addEventListener('click',()=>$('impFile').click());
 $('impFile').addEventListener('change',e=>{ const f=e.target.files&&e.target.files[0]; e.target.value=''; importWorld(f); });
+/* ================= Cloud ================= */
+const cloudOK=()=>!!(window.Arcade&&window.Arcade.token&&window.Arcade.token()&&!localStorage.getItem('arcade_isadmin')&&window.CompressionStream);
+function cloudAuto(){ try{ return JSON.parse(localStorage.getItem('terra_cloud_auto'))||{}; }catch(e){ return {}; } }
+function setCloudAuto(n,v){ const o=cloudAuto(); if(v) o[n]=1; else delete o[n]; try{ localStorage.setItem('terra_cloud_auto',JSON.stringify(o)); }catch(e){} }
+function u8b64(u8){ let t=''; for(let i=0;i<u8.length;i+=0x8000) t+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(t); }
+function b64u8(b){ const t=atob(b), u=new Uint8Array(t.length); for(let i=0;i<t.length;i++) u[i]=t.charCodeAt(i); return u; }
+const cloudLast={};
+async function cloudPush(n,silent){
+ if(!cloudOK()){ if(!silent) menuMsg('Le cloud demande d\'être connecté à ton compte Arcade (et un navigateur récent).'); return false; }
+ const sv=readSave(n); if(!sv){ if(!silent) menuMsg('Rien à envoyer dans cet emplacement.'); return false; }
+ try{
+  if(!silent) menuMsg('☁️ Envoi en cours…');
+  const data=u8b64(await gzipText(JSON.stringify(sv)));
+  const r=await window.Arcade.api('cloud',{token:window.Arcade.token(),action:'put',slot:n,data,enc:'gzip',name:sv.name||('Monde '+n),ts:sv.ts||Date.now(),mode:sv.mode,seed:sv.seed});
+  if(!r.ok){ if(!silent||!cloudLast.err){ cloudLast.err=1; (silent?toast:menuMsg)('☁️ '+((r.data&&r.data.error)||'envoi impossible')); } return false; }
+  cloudLast.err=0; cloudLast[n]=Date.now(); setCloudAuto(n,true);
+  if(!silent){ menuMsg('☁️ Monde envoyé ('+Math.round(data.length/1024)+' Ko). Il sera synchronisé automatiquement quand tu joues.'); refreshMenu(); $('menuMsg').textContent='☁️ Monde envoyé ('+Math.round(data.length/1024)+' Ko). Synchronisation automatique activée.'; }
+  return true;
+ }catch(e){ if(!silent) menuMsg('☁️ Envoi impossible : '+(e&&e.message||e)); return false; }
+}
+function cloudTick(){ const n=G.slot||1; if(!cloudAuto()[n]||!cloudOK()) return; if(Date.now()-(cloudLast[n]||0)<240000) return; cloudLast[n]=Date.now(); cloudPush(n,true); }
+async function cloudList(){
+ const box=$('cloudBox'); box.style.display='block'; box.textContent='☁️ Chargement…';
+ const r=await window.Arcade.api('cloud',{token:window.Arcade.token(),action:'list'});
+ if(!r.ok){ box.textContent='☁️ Cloud indisponible : '+((r.data&&r.data.error)||'réessaie plus tard'); return; }
+ const ws=r.data.worlds||[]; box.innerHTML='';
+ if(!ws.length){ box.textContent='Aucun monde dans le cloud. Utilise le bouton ☁️ d\'un monde pour l\'envoyer.'; return; }
+ for(const w of ws){
+  const row=document.createElement('div'); row.className='wslot'; const num=document.createElement('b'); num.textContent='☁'; const info=document.createElement('span'); info.className='wi';
+  const u=document.createElement('u'); u.textContent=w.name||('Monde '+w.slot); const sm=document.createElement('small'); sm.textContent=(w.mode==='survie'?'Aventure':'Créatif')+' · '+Math.round((w.size||0)/1024)+' Ko · envoyé '+fmtDate(w.saved||w.ts||Date.now()); info.append(u,sm);
+  const bg=document.createElement('button'); bg.className='btn mini'; bg.textContent='Récupérer'; bg.onclick=()=>cloudPull(w);
+  const bd=document.createElement('button'); bd.className='btn mini del'; bd.textContent='🗑'; bd.title='Supprimer du cloud'; bd.onclick=async()=>{ if(!bd.dataset.arm){ bd.dataset.arm='1'; bd.textContent='Sûr ?'; return; } await window.Arcade.api('cloud',{token:window.Arcade.token(),action:'del',slot:w.slot}); setCloudAuto(w.slot,false); cloudList(); };
+  row.append(num,info,bg,bd); box.appendChild(row);
+ }
+}
+async function cloudPull(w){
+ try{
+  const n=firstFree(); if(!n){ menuMsg('Aucun emplacement libre : supprime un monde (🗑) pour récupérer celui du cloud.'); return; }
+  menuMsg('☁️ Téléchargement…');
+  const r=await window.Arcade.api('cloud',{token:window.Arcade.token(),action:'get',slot:w.slot});
+  if(!r.ok){ menuMsg('☁️ '+((r.data&&r.data.error)||'téléchargement impossible')); return; }
+  const txt=await gunzipBytes(b64u8(r.data.data)); const sv=JSON.parse(txt), err=validSave(sv); if(err){ menuMsg(err); return; }
+  try{ localStorage.setItem(slotKey(n),JSON.stringify(sv)); }catch(e){ menuMsg('Stockage du navigateur plein.'); return; }
+  setCloudAuto(n,true); refreshMenu(); menuMsg('✔ Monde « '+(sv.name||'Monde')+' » récupéré dans l\'emplacement '+n+'.');
+ }catch(e){ menuMsg('☁️ Récupération impossible : '+(e&&e.message||e)); }
+}
+$('bCloud').addEventListener('click',cloudList);
 function refreshMenu(){
+ $('cloudRow').style.display=cloudOK()?'flex':'none'; if(!cloudOK()) $('cloudBox').style.display='none';
  const list=$('worlds'); list.innerHTML=''; let latest=null, ln=0;
  for(let n=1;n<=SLOTS;n++){
   const sv=readSave(n), row=document.createElement('div'); row.className='wslot'+(sv?'':' empty');
@@ -2091,7 +2142,8 @@ function refreshMenu(){
    const bd=document.createElement('button'); bd.className='btn mini del'; bd.textContent='🗑'; bd.title='Supprimer ce monde';
    bd.onclick=()=>{ if(bd.dataset.arm){ try{ const kk=slotKey(n); localStorage.removeItem(kk); localStorage.removeItem(kk+'_bak'); localStorage.removeItem(kk+'_bak_t'); }catch(e){} refreshMenu(); return; } bd.dataset.arm='1'; bd.textContent='Sûr ?'; setTimeout(()=>{ if(bd.isConnected){ delete bd.dataset.arm; bd.textContent='🗑'; } },3000); };
    const bx=document.createElement('button'); bx.className='btn mini'; bx.textContent='💾'; bx.title='Exporter ce monde en fichier de sauvegarde'; bx.onclick=()=>exportWorld(n);
-   row.append(bp,bx,bd);
+   const bc2=document.createElement('button'); bc2.className='btn mini'; bc2.textContent=cloudAuto()[n]?'☁️✓':'☁️'; bc2.title='Envoyer ce monde dans le cloud (puis synchronisé automatiquement)'; bc2.onclick=()=>cloudPush(n,false);
+   row.append(bp,bc2,bx,bd);
   }
   list.appendChild(row);
  }
@@ -2699,7 +2751,7 @@ function frame(now){
 }
 // monde de décor derrière le menu
 (function(){ loadSettings(); applySettings(); G.seed=4242; generate(4242); relightRegion(0,0,WX-1,WZ-1); G.t=.2; refreshMenu(); requestAnimationFrame(frame); })();
-window.TB={attackDamage,toggleDoor,setTarget:t=>{target=t},drops,dropItem,updateDrops,dropAll,hurt,renderHearts,revive,canCraft,repairTool,MAXHP,enterPhoto,exitPhoto,capture,sleepBed,firstFree,readSave,slotKey,updatePhoto,W,FL,LQ,liqProc,updateLiquids,wake,CHESTKIND,lootFor,getChest,chestMove,updateWeather,decorate,trySpawnRochard,trySpawnDay,solidAt,mobs,MOBS,spawnMob,updateMobs,updateMob,mobTarget,mobAttack,purgeMobs,spawnInitial,trySpawnSurface,trySpawnCave,setMouse:(b,v)=>{mouseDown[b]=v;},RECIPES,SMELT,IT,ALLIDS,relightRegion,LT,lightAt,doCraft,smelt,openPanel,renderPanel,giveItem,takeItem,useTool,nameOf,itemIcon,S,openInv,closeInv,buildInv,pickInv,giveBlock,streamChunks,chunks,BIOMES,BM,HM,biomeCounts,biomeOf,ridgeOf,respawn,G,world,get,B,breakBlock,placeBlock,raycast,setBlock,collides,physicsStep,updatePlayer,startWorld,generate,buildChunkData,heldUse,stockFor,hostileHit,addHorseArmor,fishState:()=>fishing,canFly,ianWorld,writeSave,storageUsed,warnStorage,keys,saveGame,mountHorse,dismount,rideInput,addSaddle,applyCoat,exportWorld,importWorld,validSave,touch,isShift,buzz,SPAW,ENM,ENCH,doEnchant,enchOptions,updateSpawners,buildExtras,tryGolem,spawnGolem,hostileNear,roleOf,renderFood,updateHunger,mobLife,mateSeek,fishUse,updateFishing,BREED,leashInteract,unleash,npcHurt,isBed2,BD,equipArmor,unequipArmor,armorRed,arrows,shootArrow,updateArrows,updateCrops,npcs,MERCH,TRADES,doTrade,boxesOf,NEWITEMS,updateNpcs,wearArmor,repairArmor,placeLadder,get target(){return target;}};
+window.TB={attackDamage,toggleDoor,setTarget:t=>{target=t},drops,dropItem,updateDrops,dropAll,hurt,renderHearts,revive,canCraft,repairTool,MAXHP,enterPhoto,exitPhoto,capture,sleepBed,firstFree,readSave,slotKey,updatePhoto,W,FL,LQ,liqProc,updateLiquids,wake,CHESTKIND,lootFor,getChest,chestMove,updateWeather,decorate,trySpawnRochard,trySpawnDay,solidAt,mobs,MOBS,spawnMob,updateMobs,updateMob,mobTarget,mobAttack,purgeMobs,spawnInitial,trySpawnSurface,trySpawnCave,setMouse:(b,v)=>{mouseDown[b]=v;},RECIPES,SMELT,IT,ALLIDS,relightRegion,LT,lightAt,doCraft,smelt,openPanel,renderPanel,giveItem,takeItem,useTool,nameOf,itemIcon,S,openInv,closeInv,buildInv,pickInv,giveBlock,streamChunks,chunks,BIOMES,BM,HM,biomeCounts,biomeOf,ridgeOf,respawn,G,world,get,B,breakBlock,placeBlock,raycast,setBlock,collides,physicsStep,updatePlayer,startWorld,generate,buildChunkData,heldUse,stockFor,cloudPush,cloudPull,cloudList,refreshMenu,hostileHit,addHorseArmor,fishState:()=>fishing,canFly,ianWorld,writeSave,storageUsed,warnStorage,keys,saveGame,mountHorse,dismount,rideInput,addSaddle,applyCoat,exportWorld,importWorld,validSave,touch,isShift,buzz,SPAW,ENM,ENCH,doEnchant,enchOptions,updateSpawners,buildExtras,tryGolem,spawnGolem,hostileNear,roleOf,renderFood,updateHunger,mobLife,mateSeek,fishUse,updateFishing,BREED,leashInteract,unleash,npcHurt,isBed2,BD,equipArmor,unequipArmor,armorRed,arrows,shootArrow,updateArrows,updateCrops,npcs,MERCH,TRADES,doTrade,boxesOf,NEWITEMS,updateNpcs,wearArmor,repairArmor,placeLadder,get target(){return target;}};
 </script>
 </body>
 </html>

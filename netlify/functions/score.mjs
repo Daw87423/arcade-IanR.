@@ -5,7 +5,7 @@ const ACH_OK = ['terra_monde', 'terra_cheval', 'terra_loup', 'terra_bateau', 'te
 export default async (req) => {
   if (req.method !== 'POST') return json({ error: 'Méthode non autorisée' }, 405);
 
-  const { token, game, score, open, ach, openGame } = await readBody(req);
+  const { token, game, score, open, ach, openGame, daily } = await readBody(req);
   if (!token) return json({ error: 'Non authentifié' }, 401);
 
   const key = await getSession(token);
@@ -44,6 +44,18 @@ export default async (req) => {
     user.opened = user.opened || {};
     if (user.opened[openGame] != null || Object.keys(user.opened).length < 80) { user.opened[openGame] = Math.min(1e6, (user.opened[openGame] || 0) + 1); changed = true; }
   }
+  // Défi du jour réussi : série de jours consécutifs
+  if (daily && /^\d{4}-\d{2}-\d{2}$/.test(String(daily))) {
+    const day = (x) => Date.parse(x + 'T00:00:00Z') / 86400000, now = Math.floor(Date.now() / 86400000), dd = day(daily);
+    if (Number.isFinite(dd) && Math.abs(dd - now) <= 1) {
+      const dl = user.daily || { last: '', streak: 0, best: 0 };
+      if (dl.last !== daily) {
+        dl.streak = (dl.last && day(daily) - day(dl.last) === 1) ? dl.streak + 1 : 1;
+        dl.last = daily; dl.best = Math.max(dl.best || 0, dl.streak);
+        user.daily = dl; changed = true;
+      }
+    }
+  }
   // Succès propres à un jeu (liste blanche) : débloqués une seule fois
   if (ach) {
     if (!ACH_OK.includes(String(ach))) return json({ error: 'Succès inconnu.' }, 400);
@@ -52,5 +64,5 @@ export default async (req) => {
   }
   if (changed) await usersStore().setJSON(key, user);
 
-  return json({ best: game ? (user.scores[game] || 0) : 0, scores: user.scores, plays: user.plays || {}, ach: user.ach || {}, opened: user.opened || {}, name: user.name });
+  return json({ best: game ? (user.scores[game] || 0) : 0, scores: user.scores, plays: user.plays || {}, ach: user.ach || {}, opened: user.opened || {}, daily: user.daily || { last: '', streak: 0, best: 0 }, name: user.name });
 };

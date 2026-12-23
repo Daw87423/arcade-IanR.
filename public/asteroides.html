@@ -98,7 +98,7 @@ let ship, asts, bulls, parts;
 let score, best, lives, level, nextBonus;
 let fireCd, invT;
 let phase; // 'idle' | 'play' | 'dead' | 'next'
-let keys = {}, lastT = 0;
+let keys = {}, lastT = 0, deadAt = 0, bestStart = 0;
 
 best = parseInt(localStorage.getItem('ast_best')||'0');
 // Le record de la base prime s'il est plus élevé
@@ -145,7 +145,7 @@ function burst(x,y,size){
 function init(){
   score=0; lives=3; level=1; nextBonus=BONUS_PTS;
   bulls=[]; parts=[]; phase='idle';
-  ship=mkShip(); asts=[];
+  ship=mkShip(); asts=[]; bestStart=best||0;
 }
 
 function startLevel(){
@@ -266,7 +266,7 @@ function hitShip(){
   lives--; if(lives<=0){gameOver();return;}
   ship=mkShip(); invT=2.5;
 }
-function gameOver(){ phase='dead'; if(window.Arcade){ Arcade.saveBest('asteroides', score); Arcade.day('asteroides', score); } }
+function gameOver(){ phase='dead'; deadAt=performance.now(); keys={}; if(window.Arcade){ Arcade.saveBest('asteroides', score); Arcade.day('asteroides', score); } }
 
 // ── Rendu ──────────────────────────────────────────────────
 function draw(now){
@@ -422,7 +422,7 @@ function drawUI(now){
     ctx.shadowBlur=0;
     ctx.font='26px "Courier New",monospace'; ctx.fillStyle='#fff';
     ctx.fillText('Score : '+score, W/2, H/2-2);
-    const newBest=score>=best&&score>0;
+    const newBest=score>bestStart&&score>0;
     ctx.font=(newBest?'bold ':'')+'18px "Courier New",monospace';
     ctx.fillStyle=newBest?'#FFD700':'rgba(255,255,255,.45)';
     ctx.shadowBlur=newBest?8:0; ctx.shadowColor='rgba(255,200,0,.5)';
@@ -430,7 +430,7 @@ function drawUI(now){
     ctx.shadowBlur=0;
     const p=.5+.5*Math.sin(now/380);
     ctx.globalAlpha=p; ctx.font='bold 17px "Courier New",monospace'; ctx.fillStyle='#fff';
-    ctx.fillText('APPUIE POUR REJOUER', W/2, H/2+78);
+    if(performance.now()-deadAt>=900) ctx.fillText('APPUIE POUR REJOUER', W/2, H/2+78);
     ctx.globalAlpha=1;
   }
 }
@@ -445,18 +445,22 @@ function loop(now){
 // ── Action démarrage / redémarrage ─────────────────────────
 function action(){
   if(phase==='idle'){ startLevel(); }
-  else if(phase==='dead'){ init(); startLevel(); }
+  else if(phase==='dead'){ if(performance.now()-deadAt<900) return; init(); startLevel(); }
 }
 
 // ── Clavier ───────────────────────────────────────────────
+const kn=e=>e.key.length===1?e.key.toLowerCase():e.key;
 addEventListener('keydown',e=>{
-  keys[e.key]=true;
+  keys[kn(e)]=true;
   if(['Space',' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)||e.code==='Space')
     e.preventDefault();
-  if(phase==='idle'||phase==='dead') action();
+  if(phase==='idle'||phase==='dead'){ if(!e.repeat) action(); }
   else if(e.key===' '||e.code==='Space') fire();
 });
-addEventListener('keyup',e=>{ delete keys[e.key]; });
+addEventListener('keyup',e=>{ delete keys[kn(e)]; });
+// Évite les touches « coincées » quand on quitte la page
+addEventListener('blur',()=>{ keys={}; });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) keys={}; });
 
 // ── Boutons mobiles ────────────────────────────────────────
 function hold(id,key,fn){

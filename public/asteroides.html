@@ -318,7 +318,7 @@ function draw(now){
   const vis = (phase==='idle' || phase==='play' || phase==='next') && ship && !blink;
   if(vis){
     const ox=[], oy=[];
-    ox.push(0);
+    ox.push(0); oy.push(0);
     if(ship.x<20)ox.push(W); if(ship.x>W-20)ox.push(-W);
     if(ship.y<20)oy.push(H); if(ship.y>H-20)oy.push(-H);
     for(const dx of ox) for(const dy of oy){

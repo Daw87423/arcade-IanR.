@@ -202,6 +202,42 @@
   let catP = null;
   const catalog = () => catP || (catP = fetch('games.json', { cache: 'no-cache' }).then(r => r.json()).then(j => j.games || []).catch(() => []));
   // ctx : { sc, pl, op, ac, top, keys, daily }  → [[catégorie, [[icône, nom, description, valeur, objectif]]]]
+  // Succès par jeu : [id, clés de score, icône, nom, description ({n} = palier), 4 paliers, 4 noms, nombre de parties pour « Fidèle »]
+  const GAME_ACH = [
+    ["snake",["snake"],"\ud83d\udc0d","Snake","Atteindre {n} points",[10, 25, 50, 100],["Petite faim", "Gourmand", "Anaconda", "Serpent légendaire"],20],
+    ["sucre-frenesie",["sucre-frenesie"],"\ud83c\udf6c","Sucré Frénésie","Atteindre le niveau {n}",[2, 4, 7, 10],["Première bonbonnière", "Bec sucré", "Maître confiseur", "Roi du sucre"],15],
+    ["terra-blocs",["terra-blocs"],"\ud83c\udf0d","Terra Blocs","Vivre {n} jour(s) dans un monde",[1, 3, 7, 15],["Première aube", "Campeur", "Habitant", "Vieux sage des blocs"],10],
+    ["2048",["2048"],"\ud83d\udd22","2048","Faire {n} points",[1000, 2048, 5000, 20000],["Échauffement", "Fusion", "Tuile d’or", "Puissance deux"],20],
+    ["motus",["motus"],"\ud83d\udd24","Motus","Gagner {n} partie(s)",[1, 5, 15, 30],["Premier mot", "Lexicographe", "Dictionnaire vivant", "Immortel de l’Académie"],20],
+    ["morpion",["morpion"],"\u274c","Morpion","Gagner {n} partie(s)",[1, 5, 15, 30],["Trois en ligne", "Croix gagnante", "Stratège du carré", "Invaincu"],20],
+    ["pacman",["pacman"],"\ud83d\udfe1","Pac-Man","Atteindre {n} points",[1000, 5000, 10000, 25000],["Croqueur", "Chasseur de fantômes", "Boulimique", "Roi du labyrinthe"],20],
+    ["tetris",["tetris"],"\ud83e\uddf1","Tetris","Atteindre {n} points",[1000, 5000, 15000, 40000],["Première ligne", "Empileur", "Architecte", "Maître des briques"],20],
+    ["arkanoid",["arkanoid"],"\ud83c\udfd3","Arkanoid","Atteindre {n} points",[500, 2000, 5000, 12000],["Casse-briques", "Rebond précis", "Démolisseur", "Mur effondré"],20],
+    ["puissance4",["p4_easy", "p4_normal", "p4_hard"],"\ud83d\udd34","Puissance 4","Totaliser {n} victoire(s) (toutes difficultés)",[1, 5, 15, 30],["Quatre alignés", "Pion en main", "Alignement parfait", "Grand maître du plateau"],20],
+    ["spaceinvaders",["spaceinvaders"],"\ud83d\udc7e","Space Invaders","Atteindre {n} points",[500, 2000, 5000, 12000],["Défenseur", "Chasseur d’envahisseurs", "Escadron d’élite", "Sauveur de la Terre"],20],
+    ["asteroides",["asteroides"],"\u2604\ufe0f","Astéroïdes","Atteindre {n} points",[500, 2000, 5000, 15000],["Pilote débutant", "Briseur de roches", "Ceinture dégagée", "As de l’espace"],20],
+    ["simon",["simon"],"\ud83c\udfb5","Simon","Mémoriser une suite de {n}",[5, 8, 12, 16],["Bonne oreille", "Mémoire d’éléphant", "Cerveau musical", "Mémoire absolue"],20],
+    ["sokoban",["sokoban"],"\ud83d\udce6","Sokoban","Débloquer le niveau {n}",[3, 6, 9, 12],["Livreur", "Déménageur", "Chef d’entrepôt", "Maître des caisses"],15],
+    ["pacman256",["pacman256"],"\ud83d\udd79\ufe0f","Pac-Man 256","Atteindre {n} points",[2000, 10000, 30000, 80000],["Glitch léger", "Course folle", "Écran qui se brise", "Maître de l’infini"],20],
+    ["pong",["pong"],"\ud83c\udff8","Pong","Gagner {n} partie(s)",[1, 5, 15, 30],["Premier échange", "Raquette rapide", "Champion de salon", "Roi de la balle"],20],
+    ["geometrydash",["geometrydash"],"\ud83d\udd37","Geometry Dash","Parcourir {n} m",[100, 300, 600, 1200],["Premier saut", "Bon rythme", "Esquive parfaite", "Marathon de blocs"],20],
+    ["brainrot",["brainrot"],"\ud83e\udde0","Steal a Brainrot 3D","Gagner {n} $",[1000, 25000, 500000, 10000000],["Petit pécule", "Collectionneur", "Magnat", "Milliardaire"],10],
+    ["neon-survivor",["neon-survivor"],"\ud83e\udddf","Neon Survivor","Battre {n} ennemis en une partie",[25, 100, 300, 800],["Rescapé", "Tueur de nuit", "Fléau des ombres", "Légende du néon"],20],
+    ["neon-defense",["neon-defense"],"\ud83d\udee1\ufe0f","Neon Défense","Repousser {n} vagues",[3, 7, 12, 20],["Sentinelle", "Rempart", "Forteresse", "Citadelle imprenable"],20],
+    ["stack",["stack"],"\ud83c\udfd7\ufe0f","Stack","Empiler {n} étages",[10, 25, 50, 100],["Fondations", "Gratte-ciel", "Tour de Babel", "Vertige"],20],
+    ["bomber",["bomber"],"\ud83d\udca3","Néon Bombe","Atteindre le niveau {n}",[3, 6, 10, 15],["Premier boum", "Artificier", "Démineur fou", "Maître explosif"],20],
+    ["donjon",["donjon"],"\ud83d\udddd\ufe0f","Néon Donjon","Atteindre l’étage {n}",[3, 6, 10, 15],["Aventurier", "Explorateur de cachots", "Seigneur des profondeurs", "Abysses atteints"],20],
+    ["combat-de-boss",["combat-de-boss"],"\ud83d\udc09","Combat de Boss","Vaincre {n} boss",[1, 3, 5, 8],["Premier boss", "Tueur de géants", "Chasseur de dragons", "Roi des boss"],15],
+    ["echecs",["echecs"],"\u265f\ufe0f","Néon Échecs","Gagner {n} partie(s)",[1, 3, 10, 25],["Échec et mat", "Tacticien", "Maître des cases", "Grand maître"],15],
+    ["bataille-navale",["bataille-navale"],"\ud83d\udea2","Bataille Navale","Gagner {n} partie(s)",[1, 5, 15, 30],["Touché !", "Capitaine", "Amiral", "Terreur des mers"],15],
+    ["echo",["echo"],"\ud83d\udd14","Néon Écho","Atteindre le niveau {n}",[3, 7, 12, 20],["Premier écho", "Oreille fine", "Voix de la caverne", "Maître des échos"],15],
+    ["labyrinthe",["labyrinthe"],"\ud83c\udf00","Labyrinthe 3D","Atteindre {n} points",[500, 2000, 5000, 12000],["Premiers pas", "Sans se perdre", "Chasseur de trésors", "Maître du dédale"],15]
+  ];
+  const fmtN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  const perGameAch = (sc, pl) => GAME_ACH.map(([id, ks, ic, nm, tp, th, names, plays]) => {
+    const v = Math.max(0, ...ks.map(k => +sc[k] || 0)), p = ks.reduce((s, k) => s + (+pl[k] || 0), 0);
+    return [id === 'terra-blocs' ? 'Terra Blocs · progression' : nm, th.map((t, i) => [ic, names[i], tp.replace('{n}', fmtN(t)), v, t]).concat([['⏱️', 'Fidèle · ' + nm, 'Lancer ' + plays + ' parties de ' + nm, p, plays]])];
+  });
   Arcade.achDefs = function (c) {
     const sc = c.sc || {}, ac = c.ac || {}, pl = c.pl || {}, op = c.op || {};
     const sumPl = Object.values(pl).reduce((a, b) => a + (+b || 0), 0), sumOp = Object.values(op).reduce((a, b) => a + (+b || 0), 0), total = Math.max(sumPl, sumOp);
@@ -211,7 +247,7 @@
     let podium = 0, first = 0;
     for (const k of keys) { const l = top[k]; if (!l || l.length < 2) continue; const i = l.findIndex(e => e.me && !e.rank); if (i >= 0) { podium = 1; if (i === 0) first = 1; } }
     const best = (c.daily && c.daily.best) || 0;
-    return [
+    const base = [
       ['Premiers pas', [['🧭', 'Curieux', 'Ouvrir 5 jeux différents', opened.size, 5], ['🗺️', 'Explorateur', 'Ouvrir 15 jeux différents', opened.size, 15], ['🎮', 'Habitué', 'Lancer 50 parties', total, 50]]],
       ['Records', [['🧱', 'Tetris', 'Atteindre 1 000 points à Tetris', sc.tetris || 0, 1000], ['🔢', '2048', 'Faire 2 048 points à 2048', sc['2048'] || 0, 2048], ['🐍', 'Serpent', 'Atteindre 50 à Snake', sc.snake || 0, 50], ['🔴', 'Stratège', 'Gagner 3 fois à Puissance 4 en difficile', sc.p4_hard || 0, 3]]],
       ['Régularité', [['⭐', 'Touche-à-tout', 'Avoir un record dans 5 jeux', recs, 5], ['🌟', 'Pro des arcades', 'Avoir un record dans 10 jeux', recs, 10]]],
@@ -219,6 +255,7 @@
       ['Défis du jour', [['🎯', 'Défi relevé', 'Réussir un défi du jour', best, 1], ['🔥', 'En série', 'Réussir le défi 3 jours de suite', best, 3], ['🚀', 'Inarrêtable', 'Réussir le défi 7 jours de suite', best, 7]]],
       ['Terra Blocs', [['🌍', 'Bâtisseur', 'Créer un monde', ac.terra_monde ? 1 : 0, 1], ['🐴', 'Cavalier', 'Dompter un cheval', ac.terra_cheval ? 1 : 0, 1], ['🐺', 'Ami des loups', 'Apprivoiser un loup', ac.terra_loup ? 1 : 0, 1], ['⛵', 'Marin', 'Poser un bateau sur l’eau', ac.terra_bateau ? 1 : 0, 1], ['🎂', 'Pâtissier', 'Cuisiner un gâteau', ac.terra_gateau ? 1 : 0, 1], ['🌙', 'Survivant', 'Survivre à une nuit en mode Survie', ac.terra_nuit ? 1 : 0, 1]]]
     ];
+    return base.concat(perGameAch(sc, pl));
   };
   // Compare avec les succès déjà vus : affiche une notification pour chaque nouveau. Première fois : on mémorise sans notifier.
   Arcade._lastTop = null; let achBusy = false;
@@ -231,6 +268,7 @@
       const done = []; defs.forEach(([, l]) => l.forEach(a => { if (a[3] >= a[4]) done.push(a[1]); }));
       let seen = null; try { seen = JSON.parse(localStorage.getItem('arcade_ach_seen')); } catch (_) {}
       if (!Array.isArray(seen)) { localStorage.setItem('arcade_ach_seen', JSON.stringify(done)); return; }
+      if (!localStorage.getItem('arcade_ach_v2')) { localStorage.setItem('arcade_ach_v2', '1'); localStorage.setItem('arcade_ach_seen', JSON.stringify(Array.from(new Set(seen.concat(done))))); return; }
       const fresh = done.filter(n => !seen.includes(n));
       if (fresh.length) {
         localStorage.setItem('arcade_ach_seen', JSON.stringify(seen.concat(fresh)));

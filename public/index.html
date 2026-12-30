@@ -25,9 +25,10 @@
   --accent:#39ff9e; --danger:#ff5a5f; --deep:#0c0c16; --glow:#1b1030; --pan72:rgba(18,18,31,.72); --pan85:rgba(18,18,31,.85);
 }
 [data-theme=light]{--bg:#eef1f9; --panel:#ffffff; --line:rgba(20,24,60,.15); --ink:#161a30; --mute:#5a6285; --deep:#e6eaf5; --glow:#ffffff; --pan72:rgba(255,255,255,.85); --pan85:rgba(255,255,255,.95); --accent:#0c9a62; --danger:#d63a40}
-[data-theme=neon]{--bg:#05020f; --panel:#10062a; --line:rgba(255,64,224,.38); --ink:#ffffff; --mute:#c3adf0; --deep:#080316; --glow:#4a0f78; --pan72:rgba(16,6,42,.78); --pan85:rgba(16,6,42,.9); --accent:#ff3df0}
+[data-theme=neon]{--neon:#ff3df0; --nr:255,61,240; --bg:color-mix(in srgb,var(--neon) 4%,#030308); --panel:color-mix(in srgb,var(--neon) 14%,#07040f); --line:rgba(var(--nr),.38); --ink:#ffffff; --mute:color-mix(in srgb,var(--neon) 30%,#d6daf0); --deep:color-mix(in srgb,var(--neon) 7%,#04030a); --glow:color-mix(in srgb,var(--neon) 32%,#0a0414); --pan72:color-mix(in srgb,var(--panel) 78%,transparent); --pan85:color-mix(in srgb,var(--panel) 90%,transparent); --accent:var(--neon)}
 [data-theme=light] .tile:hover{box-shadow:0 10px 26px rgba(20,24,60,.18)}
-[data-theme=neon] .tile{box-shadow:0 0 14px -6px #ff3df0}
+[data-theme=neon] .tile{box-shadow:0 0 14px -6px var(--neon)}
+.neon-sw{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:210px}.neon-sw button{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;box-shadow:0 0 8px -1px var(--c);background:var(--c)}.neon-sw button.on{border-color:#fff;transform:scale(1.15)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{
   font-family:'Space Grotesk',sans-serif;color:var(--ink);min-height:100vh;
@@ -250,6 +251,7 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
   <div class="st-r"><span>🔊 Son dans les jeux</span><select id="stSound"><option value="1">Activé</option><option value="0">Coupé</option></select></div>
   <div class="st-r"><span>✨ Effets lumineux<br><small style="color:var(--mute)">Moins de lueurs et d'animations</small></span><select id="stFx"><option value="1">Normaux</option><option value="0">Réduits</option></select></div>
   <div class="st-r"><span>🎨 Thème de l'accueil</span><select id="stTheme"><option value="dark">Sombre</option><option value="light">Clair</option><option value="neon">Néon</option></select></div>
+  <div class="st-r" id="stNeonRow"><span>💡 Couleur du néon<br><small style="color:var(--mute)">Visible avec le thème Néon</small></span><div class="neon-sw" id="stNeon"></div></div>
   <div class="st-r"><span>👆 Taille des boutons tactiles</span><select id="stSize"><option value="S">Petits</option><option value="M">Moyens</option><option value="L">Grands</option></select></div>
   <p style="color:var(--mute);font-size:12px;margin-top:12px">S'applique à la prochaine ouverture d'un jeu. Terra Blocs a aussi ses propres réglages dans son menu pause.</p>
 </div></div>
@@ -1338,6 +1340,10 @@ $('btnTemp').onclick=async ()=>{
   };
   // --- Réglages
   $('btnSettings').onclick=()=>{ const s=Arcade.settings(); $('stSound').value=s.sound?'1':'0'; $('stFx').value=s.fx?'1':'0'; $('stSize').value=s.tsize; $('stTheme').value=s.theme||'dark'; openModal('settingsModal'); };
+  const neonBox=$('stNeon');
+  Object.entries(Arcade.NEONS).forEach(([k,v])=>{ const b=document.createElement('button'); b.type='button'; b.title=v[0]; b.setAttribute('aria-label','Néon '+v[0]); b.dataset.k=k; b.style.setProperty('--c',v[1]); b.onclick=()=>{ Arcade.setSettings({neon:k}); markNeon(); }; neonBox.appendChild(b); });
+  function markNeon(){ const cur=Arcade.settings().neon; neonBox.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===cur)); }
+  markNeon();
   const saveSt=()=>Arcade.setSettings({ sound:$('stSound').value==='1', fx:$('stFx').value==='1', tsize:$('stSize').value, theme:$('stTheme').value });
   ['stSound','stFx','stSize','stTheme'].forEach(id=>$(id).onchange=saveSt);
 })();

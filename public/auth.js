@@ -126,13 +126,15 @@
      Arcade.touchPad({ up:'w', down:'s', left:'a', right:'d', repeat:150, buttons:[{label:'💣', key:' '}] })
      Elle simule des touches clavier : le jeu n'a rien d'autre à gérer. */
   /* Réglages globaux (son, effets lumineux, taille des boutons tactiles) : stockés dans le navigateur, appliqués par chaque page. */
-  const ST_KEY = 'arcade_settings', ST_DEF = { sound: true, fx: true, tsize: 'M', theme: 'dark' };
+  const ST_KEY = 'arcade_settings', ST_DEF = { sound: true, fx: true, tsize: 'M', theme: 'dark', neon: 'rose' };
+  Arcade.NEONS = { rose: ['Rose', '#ff3df0', '255,61,240'], cyan: ['Cyan', '#23e7ff', '35,231,255'], vert: ['Vert', '#39ff9e', '57,255,158'], citron: ['Citron', '#b6ff3c', '182,255,60'], jaune: ['Jaune', '#ffe21a', '255,226,26'], orange: ['Orange', '#ff8a2b', '255,138,43'], rouge: ['Rouge', '#ff3b4e', '255,59,78'], violet: ['Violet', '#a766ff', '167,102,255'], bleu: ['Bleu', '#3d7bff', '61,123,255'], glace: ['Blanc glacé', '#e6f4ff', '230,244,255'] };
   Arcade.settings = function () { let o = {}; try { o = JSON.parse(localStorage.getItem(ST_KEY)) || {}; } catch (_) {} return Object.assign({}, ST_DEF, o); };
   Arcade.setSettings = function (o) { const n = Object.assign(Arcade.settings(), o); try { localStorage.setItem(ST_KEY, JSON.stringify(n)); } catch (_) {} Arcade.applySettings(); return n; };
   Arcade.applySettings = function () {
     const st = Arcade.settings(), de = document.documentElement;
     de.setAttribute('data-fx', st.fx ? 'on' : 'off');
     de.setAttribute('data-theme', st.theme === 'light' || st.theme === 'neon' ? st.theme : 'dark');
+    const nc = Arcade.NEONS[st.neon] || Arcade.NEONS.rose; de.style.setProperty('--neon', nc[1]); de.style.setProperty('--nr', nc[2]);
     de.style.setProperty('--arcpad-scale', st.tsize === 'S' ? '.8' : st.tsize === 'L' ? '1.25' : '1');
     window.__arcSound = !!st.sound; window.__arcFx = !!st.fx;
     document.querySelectorAll('audio,video').forEach(m => { m.muted = !st.sound; });

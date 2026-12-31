@@ -1,6 +1,6 @@
 import { usersStore, json, readBody, getSession, hitLimit } from '../lib/store.mjs';
 
-const ACH_OK = ['terra_monde', 'terra_cheval', 'terra_loup', 'terra_bateau', 'terra_gateau', 'terra_nuit'];
+const ACH_OK = ['terra_monde', 'terra_cheval', 'terra_loup', 'terra_bateau', 'terra_gateau', 'terra_nuit', 'snake_vite'];
 
 export default async (req) => {
   if (req.method !== 'POST') return json({ error: 'Méthode non autorisée' }, 405);

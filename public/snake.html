@@ -105,8 +105,9 @@ function placeFood(){
   do{ food={x:Math.random()*N|0,y:Math.random()*N|0}; }
   while(snake.some(s=>s.x===food.x&&s.y===food.y));
 }
+let t0=0;
 function startGame(){
-  reset(); running=true; paused=false; ov.classList.add('hide');
+  t0=Date.now(); reset(); running=true; paused=false; ov.classList.add('hide');
   clearInterval(loop); loop=setInterval(tick,speed);
 }
 function tick(){
@@ -142,7 +143,7 @@ function draw(){
 }
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 function gameOver(){
-  clearInterval(loop); running=false; if(window.Arcade)Arcade.day('snake',score);
+  clearInterval(loop); running=false; if(score===0&&Date.now()-t0<5000&&window.Arcade)Arcade.ach('snake_vite'); if(window.Arcade)Arcade.day('snake',score);
   if(score>best){best=score;bestEl.textContent=best; Arcade.saveBest('snake',best);}
   ovTitle.textContent='Perdu !';
   ovSub.innerHTML='Score : <b style="color:var(--neon)">'+score+'</b>'+(score===best&&score>0?' — nouveau record ! 🏆':'');

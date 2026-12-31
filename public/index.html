@@ -251,6 +251,7 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
   <div class="st-r"><span>🔊 Son dans les jeux</span><select id="stSound"><option value="1">Activé</option><option value="0">Coupé</option></select></div>
   <div class="st-r"><span>✨ Effets lumineux<br><small style="color:var(--mute)">Moins de lueurs et d'animations</small></span><select id="stFx"><option value="1">Normaux</option><option value="0">Réduits</option></select></div>
   <div class="st-r"><span>🎨 Thème de l'accueil</span><select id="stTheme"><option value="dark">Sombre</option><option value="light">Clair</option><option value="neon">Néon</option></select></div>
+  <div class="st-r"><span>🏅 Apparaître dans les classements<br><small style="color:var(--mute)">Sinon ton nom est caché (sous 1 min)</small></span><select id="stRank"><option value="1">Oui</option><option value="0">Non, me masquer</option></select></div>
   <div class="st-r" id="stNeonRow"><span>💡 Couleur du néon<br><small style="color:var(--mute)">Visible avec le thème Néon</small></span><div class="neon-sw" id="stNeon"></div></div>
   <div class="st-r"><span>👆 Taille des boutons tactiles</span><select id="stSize"><option value="S">Petits</option><option value="M">Moyens</option><option value="L">Grands</option></select></div>
   <p style="color:var(--mute);font-size:12px;margin-top:12px">S'applique à la prochaine ouverture d'un jeu. Terra Blocs a aussi ses propres réglages dans son menu pause.</p>
@@ -348,6 +349,7 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
     <div id="recentBox" style="display:none"><div class="sec-h">Repris récemment</div><div class="recent" id="recentRow"></div></div>
     <div id="dailyCard" class="daily" style="display:none"></div>
     <input type="search" id="searchBox" placeholder="🔍 Rechercher un jeu…" autocomplete="off" aria-label="Rechercher un jeu">
+    <select id="sortBox" aria-label="Trier les jeux" style="background:var(--deep);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:8px 12px;font:inherit;font-size:13px;margin:0 0 8px"><option value="def">Tri : par défaut</option><option value="az">Tri : A → Z</option><option value="played">Tri : les plus joués</option><option value="rec">Tri : mes meilleurs records</option></select>
     <div class="toolbar" id="chips">
       <button class="chip on" data-f="all">Tous</button>
       <button class="chip" data-f="fav">⭐ Favoris</button>
@@ -1270,6 +1272,17 @@ $('btnTemp').onclick=async ()=>{
     location.href=t.dataset.id+'.html';
   };
   $('searchBox').oninput=applyFilter;
+  let sortData=null;
+  async function applySort(){
+    const m=$('sortBox').value, ts=tiles();
+    if(m==='def'){ ts.forEach(t=>t.style.order=''); return; }
+    if(m==='az'){ ts.map(t=>[t,((t.querySelector('.nm')||{}).textContent||'')]).sort((a,b)=>a[1].localeCompare(b[1],'fr')).forEach(([t],i)=>t.style.order=i); return; }
+    if(!sortData){ const r=await Arcade.api('score',{token:Arcade.token()}); sortData=r.ok?r.data:{scores:{},plays:{},opened:{}}; }
+    const cat=await loadCatalog(), val={};
+    for(const g of cat){ const ks=(g.scores||[]).map(k=>k.k); val[g.id]=m==='played'?Math.max(0,...ks.map(k=>+((sortData.plays||{})[k])||0),+((sortData.opened||{})[g.id])||0):ks.filter(k=>(sortData.scores||{})[k]>0).length; }
+    ts.map(t=>[t,val[t.dataset.id]||0]).sort((a,b)=>b[1]-a[1]).forEach(([t],i)=>t.style.order=i);
+  }
+  $('sortBox').onchange=applySort;
   applyFilter(); renderRecent();
   // --- Défi du jour + notifications de succès au chargement
   function renderDaily(dl){
@@ -1288,7 +1301,7 @@ $('btnTemp').onclick=async ()=>{
   })();
 
   const fmt=n=>Number(n).toLocaleString('fr-FR');
-  // --- Classements (podium : scores seulement)
+  // --- Classements (podium : score + nom du joueur, sauf s'il s'est masqué)
   $('btnRank').onclick=async()=>{
     openModal('rankModal'); const box=$('rankBody'); box.textContent='Chargement…';
     const [cat,r]=await Promise.all([loadCatalog(),Arcade.api('leaderboard',{token:Arcade.token()})]);
@@ -1298,11 +1311,11 @@ $('btnTemp').onclick=async ()=>{
       for(const sc of (g.scores||[])){
         const list=top[sc.k]; if(!list||!list.length) continue; n++;
         html+='<div class="lb-g"><b>'+escapeHtml(g.name)+'</b>'+(sc.l?' <small>· '+escapeHtml(sc.l)+'</small>':'');
-        list.forEach((e,i)=>{ const place=e.rank?('n° '+e.rank):medals[i]; html+='<div class="lb-r'+(e.me?' me':'')+'"><span>'+place+(e.me?' · toi':'')+'</span><span>'+fmt(e.s)+'</span></div>'; });
+        list.forEach((e,i)=>{ const place=e.rank?('n° '+e.rank):medals[i]; const who=e.me?escapeHtml(e.n||'toi')+' · toi':(e.n?escapeHtml(e.n):'<i style="opacity:.6">joueur masqué</i>'); html+='<div class="lb-r'+(e.me?' me':'')+'"><span>'+place+' '+who+'</span><span>'+fmt(e.s)+'</span></div>'; });
         html+='</div>';
       }
     }
-    box.innerHTML=n?html+'<p style="color:var(--mute);font-size:12px">Seuls les jeux qui enregistrent des scores apparaissent. Les pseudos ne sont pas affichés.</p>':'Aucun score enregistré pour le moment : sois le premier !';
+    box.innerHTML=n?html+'<p style="color:var(--mute);font-size:12px">Seuls les jeux qui enregistrent des scores apparaissent. Tu peux te masquer dans ⚙️ Réglages.</p>':'Aucun score enregistré pour le moment : sois le premier !';
   };
   // --- Profil
   $('btnProfile').onclick=async()=>{
@@ -1313,7 +1326,13 @@ $('btnTemp').onclick=async ()=>{
     const sumPl=Object.values(pl).reduce((a,b)=>a+(+b||0),0), sumOp=Object.values(op).reduce((a,b)=>a+(+b||0),0), total=Math.max(sumPl,sumOp);
     const keys=[]; for(const g of cat) for(const k of (g.scores||[])) keys.push(k.k);
     const recs=keys.filter(k=>sc[k]>0).length;
-    let html='<div class="pf-big"><div><b>'+fmt(total)+'</b>parties lancées</div><div><b>'+recs+'</b>records</div></div><div class="sec-h">Records</div>';
+    const topG=cat.map(g=>[g.name,Math.max(0,...(g.scores||[]).map(k=>+pl[k.k]||0),+op[g.id]||0)]).sort((a,b)=>b[1]-a[1])[0];
+    const nbOp=cat.filter(g=>(+op[g.id]>0)||(g.scores||[]).some(k=>pl[k.k]>0)).length;
+    let html='<div class="pf-big"><div><b>'+fmt(total)+'</b>parties lancées</div><div><b>'+recs+'</b>records</div></div>'
+      +'<div class="pf-r"><span>🎮 Jeux essayés</span><span>'+nbOp+' / '+cat.length+'</span></div>'
+      +(topG&&topG[1]>0?'<div class="pf-r"><span>❤️ Jeu préféré</span><span>'+escapeHtml(topG[0])+' · '+fmt(topG[1])+'</span></div>':'')
+      +'<div class="pf-r"><span>🔥 Meilleure série de défis</span><span>'+((r.data.daily&&r.data.daily.best)||0)+' j</span></div>'
+      +'<div class="sec-h">Records</div>';
     let n=0;
     for(const g of cat){
       for(const k of (g.scores||[])){
@@ -1325,7 +1344,9 @@ $('btnTemp').onclick=async ()=>{
     // --- Succès
     const ACH=Arcade.achDefs({sc,pl,op,ac,top,keys,cat,daily:r.data.daily});
     let done=0, all=0, ah='';
-    for(const [cat2,list] of ACH){
+    let secretsLeft=0;
+    for(const [cat2,list0] of ACH){
+      const list=list0.filter(a=>{ if(a[5]&&a[3]<a[4]){ secretsLeft++; return false; } return true; }); if(!list.length) continue;
       ah+='<div style="margin:10px 0 4px;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em">'+cat2+'</div>';
       for(const [ic,nm,ds,cur,tg] of list){
         all++; const ok=cur>=tg; if(ok) done++;
@@ -1335,11 +1356,12 @@ $('btnTemp').onclick=async ()=>{
           +'</span><span>'+(ok?'✓':'')+'</span></div>';
       }
     }
-    html+='<div class="sec-h" style="margin-top:16px">Succès · '+done+' / '+all+'</div>'+ah;
+    html+='<div class="sec-h" style="margin-top:16px">Succès · '+done+' / '+all+'</div>'+ah+(secretsLeft?'<p style="color:var(--mute);font-size:12px;margin-top:10px">🕵️ '+secretsLeft+' succès secret'+(secretsLeft>1?'s':'')+' à découvrir…</p>':'');
     box.innerHTML=html;
   };
   // --- Réglages
-  $('btnSettings').onclick=()=>{ const s=Arcade.settings(); $('stSound').value=s.sound?'1':'0'; $('stFx').value=s.fx?'1':'0'; $('stSize').value=s.tsize; $('stTheme').value=s.theme||'dark'; openModal('settingsModal'); };
+  $('btnSettings').onclick=()=>{ const s=Arcade.settings(); $('stSound').value=s.sound?'1':'0'; $('stFx').value=s.fx?'1':'0'; $('stSize').value=s.tsize; $('stTheme').value=s.theme||'dark'; openModal('settingsModal'); Arcade.api('account',{token:Arcade.token(),action:'prefs'}).then(r=>{ if(r.ok) $('stRank').value=r.data.hideRank?'0':'1'; }); };
+  $('stRank').onchange=()=>Arcade.api('account',{token:Arcade.token(),action:'prefs',hideRank:$('stRank').value==='0'});
   const neonBox=$('stNeon');
   Object.entries(Arcade.NEONS).forEach(([k,v])=>{ const b=document.createElement('button'); b.type='button'; b.title=v[0]; b.setAttribute('aria-label','Néon '+v[0]); b.dataset.k=k; b.style.setProperty('--c',v[1]); b.onclick=()=>{ Arcade.setSettings({neon:k}); markNeon(); }; neonBox.appendChild(b); });
   function markNeon(){ const cur=Arcade.settings().neon; neonBox.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===cur)); }

@@ -35,6 +35,13 @@ export default async (req) => {
     return json({ ok: true });
   }
 
+  // Réglages du compte : apparaître (ou non) dans les classements
+  if (action === 'prefs') {
+    const u = await getUser(key); if (!u) return json({ error: 'Compte introuvable.' }, 404);
+    if (typeof body.hideRank === 'boolean' && !!u.hideRank !== body.hideRank) { await us.setJSON(key, { ...u, hideRank: body.hideRank }); return json({ ok: true, hideRank: body.hideRank }); }
+    return json({ ok: true, hideRank: !!u.hideRank });
+  }
+
   if (action === 'message_send') {
     const text = String(body.text || '').trim().slice(0, 500);
     if (!text) return json({ error: 'Message vide' }, 400);

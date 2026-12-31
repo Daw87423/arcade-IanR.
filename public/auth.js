@@ -244,8 +244,8 @@
     const opened = new Set(Object.keys(op).filter(k => op[k] > 0));
     (c.cat || []).forEach(g => { if ((g.scores || []).some(k => pl[k.k] > 0)) opened.add(g.id); });
     const keys = c.keys || [], recs = keys.filter(k => sc[k] > 0).length, top = c.top || {};
-    let podium = 0, first = 0;
-    for (const k of keys) { const l = top[k]; if (!l || l.length < 2) continue; const i = l.findIndex(e => e.me && !e.rank); if (i >= 0) { podium = 1; if (i === 0) first = 1; } }
+    let podium = 0, first = 0, podiumN = 0, firstN = 0;
+    for (const k of keys) { const l = top[k]; if (!l || l.length < 2) continue; const i = l.findIndex(e => e.me && !e.rank); if (i >= 0) { podium = 1; podiumN++; if (i === 0) { first = 1; firstN++; } } }
     const best = (c.daily && c.daily.best) || 0;
     const base = [
       ['Premiers pas', [['🧭', 'Curieux', 'Ouvrir 5 jeux différents', opened.size, 5], ['🗺️', 'Explorateur', 'Ouvrir 15 jeux différents', opened.size, 15], ['🎮', 'Habitué', 'Lancer 50 parties', total, 50]]],
@@ -255,7 +255,21 @@
       ['Défis du jour', [['🎯', 'Défi relevé', 'Réussir un défi du jour', best, 1], ['🔥', 'En série', 'Réussir le défi 3 jours de suite', best, 3], ['🚀', 'Inarrêtable', 'Réussir le défi 7 jours de suite', best, 7]]],
       ['Terra Blocs', [['🌍', 'Bâtisseur', 'Créer un monde', ac.terra_monde ? 1 : 0, 1], ['🐴', 'Cavalier', 'Dompter un cheval', ac.terra_cheval ? 1 : 0, 1], ['🐺', 'Ami des loups', 'Apprivoiser un loup', ac.terra_loup ? 1 : 0, 1], ['⛵', 'Marin', 'Poser un bateau sur l’eau', ac.terra_bateau ? 1 : 0, 1], ['🎂', 'Pâtissier', 'Cuisiner un gâteau', ac.terra_gateau ? 1 : 0, 1], ['🌙', 'Survivant', 'Survivre à une nuit en mode Survie', ac.terra_nuit ? 1 : 0, 1]]]
     ];
-    return base.concat(perGameAch(sc, pl));
+    const all = base.concat(perGameAch(sc, pl));
+    // Succès secrets : n'apparaissent qu'une fois débloqués (6e valeur = true)
+    const doneN = all.reduce((n, [, l]) => n + l.filter(a => a[3] >= a[4]).length, 0), maxPl = Math.max(0, ...Object.values(pl).map(v => +v || 0));
+    all.push(['Secrets', [
+      ['🏎️', 'Mort subite', 'Perdre à Snake en moins de 5 secondes, sans avoir mangé', ac.snake_vite ? 1 : 0, 1, true],
+      ['🕹️', 'Fou d’arcade', 'Lancer 500 parties', total, 500, true],
+      ['🔁', 'Accro', 'Lancer 150 parties du même jeu', maxPl, 150, true],
+      ['🧭', 'Tour du catalogue', 'Ouvrir tous les jeux du site', opened.size, Math.max(28, (c.cat || []).length), true],
+      ['📜', 'Complétiste', 'Avoir un record dans chaque jeu', recs, Math.max(keys.length, 30), true],
+      ['🏛️', 'Roi du podium', 'Être sur le podium de 5 jeux', podiumN, 5, true],
+      ['👑', 'Triple couronne', 'Être premier dans 3 jeux', firstN, 3, true],
+      ['🌠', 'Inusable', 'Réussir le défi du jour 14 jours de suite', best, 14, true],
+      ['🏆', 'Légende de l’arcade', 'Débloquer 60 succès', doneN, 60, true]
+    ]]);
+    return all;
   };
   // Compare avec les succès déjà vus : affiche une notification pour chaque nouveau. Première fois : on mémorise sans notifier.
   Arcade._lastTop = null; let achBusy = false;

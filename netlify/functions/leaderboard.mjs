@@ -1,13 +1,13 @@
 import { usersStore, json, readBody, getSession } from '../lib/store.mjs';
 
-// Podium : les 3 meilleurs scores de chaque jeu (scores seulement, pas de pseudos).
+// Podium : les 3 meilleurs scores de chaque jeu, avec le nom du joueur (sauf s'il a choisi de se masquer dans ses réglages).
 // Réservé aux joueurs connectés. Résultat gardé 60 s en mémoire pour éviter de relire tous les comptes à chaque ouverture.
 let cache = { ts: 0, data: null };
 
 async function compute() {
   const us = usersStore();
   const { blobs } = await us.list();
-  const per = {}; // jeu -> [{ s, who }]
+  const per = {}; // jeu -> [{ s, who, n, hide }]
   for (const b of blobs) {
     let u = null; try { u = await us.get(b.key, { type: 'json' }); } catch (e) {}
     if (!u || !u.scores) continue;
@@ -15,7 +15,7 @@ async function compute() {
     if (sc['2048'] == null && typeof u.best === 'number') sc['2048'] = u.best;
     for (const [g, v] of Object.entries(sc)) {
       const n = Number(v); if (!(n > 0)) continue;
-      (per[g] = per[g] || []).push({ s: n, who: b.key });
+      (per[g] = per[g] || []).push({ s: n, who: b.key, n: String(u.name || b.key).slice(0, 30), hide: !!u.hideRank });
     }
   }
   for (const g in per) per[g].sort((a, b) => b.s - a.s);
@@ -32,9 +32,10 @@ export default async (req) => {
   if (!cache.data || Date.now() - cache.ts > 60000) { cache = { ts: Date.now(), data: await compute() }; }
   const out = {};
   for (const [g, list] of Object.entries(cache.data)) {
-    out[g] = list.slice(0, 3).map(e => ({ s: e.s, me: e.who === key }));
+    const nm = (e) => (e.who === key || !e.hide) ? e.n : null; // null = joueur masqué
+    out[g] = list.slice(0, 3).map(e => ({ s: e.s, me: e.who === key, n: nm(e) }));
     const idx = list.findIndex(e => e.who === key);
-    if (idx >= 3) out[g].push({ s: list[idx].s, me: true, rank: idx + 1 }); // ma place si je ne suis pas sur le podium
+    if (idx >= 3) out[g].push({ s: list[idx].s, me: true, rank: idx + 1, n: list[idx].n }); // ma place si je ne suis pas sur le podium
   }
   return json({ top: out });
 };

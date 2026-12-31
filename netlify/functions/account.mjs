@@ -38,8 +38,14 @@ export default async (req) => {
   // Réglages du compte : apparaître (ou non) dans les classements
   if (action === 'prefs') {
     const u = await getUser(key); if (!u) return json({ error: 'Compte introuvable.' }, 404);
-    if (typeof body.hideRank === 'boolean' && !!u.hideRank !== body.hideRank) { await us.setJSON(key, { ...u, hideRank: body.hideRank }); return json({ ok: true, hideRank: body.hideRank }); }
-    return json({ ok: true, hideRank: !!u.hideRank });
+    const nu = { ...u }; let ch = false;
+    if (typeof body.hideRank === 'boolean' && !!u.hideRank !== body.hideRank) { nu.hideRank = body.hideRank; ch = true; }
+    if (typeof body.title === 'string') { // titre affiché à côté du nom : texte simple, 40 caractères maximum
+      const t = body.title.replace(/[<>&"\u0000-\u001f]/g, '').trim().slice(0, 40);
+      if (t !== (u.title || '')) { nu.title = t; ch = true; }
+    }
+    if (ch) await us.setJSON(key, nu);
+    return json({ ok: true, hideRank: !!nu.hideRank, title: nu.title || '' });
   }
 
   if (action === 'message_send') {

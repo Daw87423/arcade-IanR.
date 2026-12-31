@@ -348,6 +348,7 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
 
     <div id="recentBox" style="display:none"><div class="sec-h">Repris récemment</div><div class="recent" id="recentRow"></div></div>
     <div id="dailyCard" class="daily" style="display:none"></div>
+    <div id="weeklyCard" class="daily" style="display:none"></div>
     <input type="search" id="searchBox" placeholder="🔍 Rechercher un jeu…" autocomplete="off" aria-label="Rechercher un jeu">
     <select id="sortBox" aria-label="Trier les jeux" style="background:var(--deep);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:8px 12px;font:inherit;font-size:13px;margin:0 0 8px"><option value="def">Tri : par défaut</option><option value="az">Tri : A → Z</option><option value="played">Tri : les plus joués</option><option value="rec">Tri : mes meilleurs records</option></select>
     <div class="toolbar" id="chips">
@@ -1293,11 +1294,19 @@ $('btnTemp').onclick=async ()=>{
     box.className='daily'+(done?' ok':''); box.style.display='flex';
     box.innerHTML='<div style="flex:1;min-width:0"><b>🎯 Défi du jour'+(streak?' · 🔥 série de '+streak:'')+'</b>'+escapeHtml(ch.text)+(done?' — <span style="color:#ffd23a">réussi ✓</span>':'<div class="bar"><i style="width:'+pct+'%"></i></div>')+'</div>'+(done?'':'<a class="go" href="'+ch.game+'.html">Jouer ▶</a>');
   }
+  function renderWeekly(wk){
+    const box=$('weeklyCard'); if(!box||!Arcade.weeklyProgress) return;
+    const {ch,vals,done,ok}=Arcade.weeklyProgress(); const n=(wk&&wk.count)||0;
+    const lines=ch.goals.map((g,i)=>'<div style="margin-top:3px;'+(ok[i]?'opacity:.7':'')+'">'+(ok[i]?'✅':'⬜')+' '+escapeHtml(g.text)+(ok[i]?'':' <small style="color:var(--mute)">('+Math.min(vals[i],g.target)+' / '+g.target+')</small>')+'</div>').join('');
+    box.className='daily'+(done?' ok':''); box.style.display='flex';
+    box.innerHTML='<div style="flex:1;min-width:0"><b>🏅 Défi de la semaine'+(n?' · '+n+' réussi'+(n>1?'s':''):'')+'</b>'+(done?'<span style="color:#ffd23a">Réussi cette semaine ✓</span>':lines)+'</div>';
+  }
   (async()=>{
     if(!Arcade.token||!Arcade.token()||localStorage.getItem('arcade_isadmin')) return;
+    renderWeekly(null);
     try{ renderDaily(JSON.parse(localStorage.getItem('arcade_daily')||'null')); }catch(e){ renderDaily(null); }
     const [r,lb]=await Promise.all([Arcade.api('score',{token:Arcade.token()}),Arcade.api('leaderboard',{token:Arcade.token()})]);
-    if(r.ok){ renderDaily(r.data.daily); if(Arcade.achCheck) Arcade.achCheck(r.data,(lb.ok&&lb.data.top)||null); }
+    if(r.ok){ renderDaily(r.data.daily); renderWeekly(r.data.weekly); if(Arcade.achCheck) Arcade.achCheck(r.data,(lb.ok&&lb.data.top)||null); }
   })();
 
   const fmt=n=>Number(n).toLocaleString('fr-FR');
@@ -1311,7 +1320,7 @@ $('btnTemp').onclick=async ()=>{
       for(const sc of (g.scores||[])){
         const list=top[sc.k]; if(!list||!list.length) continue; n++;
         html+='<div class="lb-g"><b>'+escapeHtml(g.name)+'</b>'+(sc.l?' <small>· '+escapeHtml(sc.l)+'</small>':'');
-        list.forEach((e,i)=>{ const place=e.rank?('n° '+e.rank):medals[i]; const who=e.me?escapeHtml(e.n||'toi')+' · toi':(e.n?escapeHtml(e.n):'<i style="opacity:.6">joueur masqué</i>'); html+='<div class="lb-r'+(e.me?' me':'')+'"><span>'+place+' '+who+'</span><span>'+fmt(e.s)+'</span></div>'; });
+        list.forEach((e,i)=>{ const place=e.rank?('n° '+e.rank):medals[i]; const ti=e.t?' <small style="color:var(--mute)">« '+escapeHtml(e.t)+' »</small>':''; const who=e.me?escapeHtml(e.n||'toi')+ti+' · toi':(e.n?escapeHtml(e.n)+ti:'<i style="opacity:.6">joueur masqué</i>'); html+='<div class="lb-r'+(e.me?' me':'')+'"><span>'+place+' '+who+'</span><span>'+fmt(e.s)+'</span></div>'; });
         html+='</div>';
       }
     }
@@ -1332,6 +1341,7 @@ $('btnTemp').onclick=async ()=>{
       +'<div class="pf-r"><span>🎮 Jeux essayés</span><span>'+nbOp+' / '+cat.length+'</span></div>'
       +(topG&&topG[1]>0?'<div class="pf-r"><span>❤️ Jeu préféré</span><span>'+escapeHtml(topG[0])+' · '+fmt(topG[1])+'</span></div>':'')
       +'<div class="pf-r"><span>🔥 Meilleure série de défis</span><span>'+((r.data.daily&&r.data.daily.best)||0)+' j</span></div>'
+      +'<div class="pf-r"><span>🏅 Défis de la semaine réussis</span><span>'+((r.data.weekly&&r.data.weekly.count)||0)+'</span></div>'
       +'<div class="sec-h">Records</div>';
     let n=0;
     for(const g of cat){
@@ -1342,7 +1352,7 @@ $('btnTemp').onclick=async ()=>{
     }
     if(!n) html+='<p>Aucun record pour le moment. Lance un jeu !</p>';
     // --- Succès
-    const ACH=Arcade.achDefs({sc,pl,op,ac,top,keys,cat,daily:r.data.daily});
+    const ACH=Arcade.achDefs({sc,pl,op,ac,top,keys,cat,daily:r.data.daily,weekly:r.data.weekly});
     let done=0, all=0, ah='';
     let secretsLeft=0;
     for(const [cat2,list0] of ACH){
@@ -1357,7 +1367,11 @@ $('btnTemp').onclick=async ()=>{
       }
     }
     html+='<div class="sec-h" style="margin-top:16px">Succès · '+done+' / '+all+'</div>'+ah+(secretsLeft?'<p style="color:var(--mute);font-size:12px;margin-top:10px">🕵️ '+secretsLeft+' succès secret'+(secretsLeft>1?'s':'')+' à découvrir…</p>':'');
+    const earned=[]; ACH.forEach(([,l])=>l.forEach(a=>{ if(a[3]>=a[4]) earned.push(a[1]); }));
+    const curT=r.data.title||'';
+    html='<div class="pf-r"><span>🎖️ Titre<br><small style="color:var(--mute)">Affiché à côté de ton nom dans les classements</small></span><select id="pfTitle" style="max-width:190px"><option value="">Aucun titre</option>'+earned.map(n=>'<option value="'+escapeHtml(n)+'"'+(n===curT?' selected':'')+'>'+escapeHtml(n)+'</option>').join('')+'</select></div>'+html;
     box.innerHTML=html;
+    const sel=$('pfTitle'); if(sel) sel.onchange=()=>Arcade.api('account',{token:Arcade.token(),action:'prefs',title:sel.value});
   };
   // --- Réglages
   $('btnSettings').onclick=()=>{ const s=Arcade.settings(); $('stSound').value=s.sound?'1':'0'; $('stFx').value=s.fx?'1':'0'; $('stSize').value=s.tsize; $('stTheme').value=s.theme||'dark'; openModal('settingsModal'); Arcade.api('account',{token:Arcade.token(),action:'prefs'}).then(r=>{ if(r.ok) $('stRank').value=r.data.hideRank?'0':'1'; }); };

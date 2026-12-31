@@ -15,7 +15,7 @@ async function compute() {
     if (sc['2048'] == null && typeof u.best === 'number') sc['2048'] = u.best;
     for (const [g, v] of Object.entries(sc)) {
       const n = Number(v); if (!(n > 0)) continue;
-      (per[g] = per[g] || []).push({ s: n, who: b.key, n: String(u.name || b.key).slice(0, 30), hide: !!u.hideRank });
+      (per[g] = per[g] || []).push({ s: n, who: b.key, n: String(u.name || b.key).slice(0, 30), hide: !!u.hideRank, t: String(u.title || '').slice(0, 40) });
     }
   }
   for (const g in per) per[g].sort((a, b) => b.s - a.s);
@@ -33,9 +33,9 @@ export default async (req) => {
   const out = {};
   for (const [g, list] of Object.entries(cache.data)) {
     const nm = (e) => (e.who === key || !e.hide) ? e.n : null; // null = joueur masqué
-    out[g] = list.slice(0, 3).map(e => ({ s: e.s, me: e.who === key, n: nm(e) }));
+    out[g] = list.slice(0, 3).map(e => ({ s: e.s, me: e.who === key, n: nm(e), t: nm(e) ? e.t : '' }));
     const idx = list.findIndex(e => e.who === key);
-    if (idx >= 3) out[g].push({ s: list[idx].s, me: true, rank: idx + 1, n: list[idx].n }); // ma place si je ne suis pas sur le podium
+    if (idx >= 3) out[g].push({ s: list[idx].s, me: true, rank: idx + 1, n: list[idx].n, t: list[idx].t }); // ma place si je ne suis pas sur le podium
   }
   return json({ top: out });
 };

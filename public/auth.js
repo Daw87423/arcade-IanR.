@@ -256,6 +256,12 @@
       ['Terra Blocs', [['🌍', 'Bâtisseur', 'Créer un monde', ac.terra_monde ? 1 : 0, 1], ['🐴', 'Cavalier', 'Dompter un cheval', ac.terra_cheval ? 1 : 0, 1], ['🐺', 'Ami des loups', 'Apprivoiser un loup', ac.terra_loup ? 1 : 0, 1], ['⛵', 'Marin', 'Poser un bateau sur l’eau', ac.terra_bateau ? 1 : 0, 1], ['🎂', 'Pâtissier', 'Cuisiner un gâteau', ac.terra_gateau ? 1 : 0, 1], ['🌙', 'Survivant', 'Survivre à une nuit en mode Survie', ac.terra_nuit ? 1 : 0, 1]]]
     ];
     const all = base.concat(perGameAch(sc, pl));
+    const wkn = (c.weekly && c.weekly.count) || 0;
+    all.push(['Défi de la semaine', [['🏅', 'Semaine bouclée', 'Réussir un défi de la semaine', wkn, 1], ['📅', 'Un mois de défis', 'Réussir 4 défis de la semaine', wkn, 4], ['🏆', 'Trimestre d’or', 'Réussir 12 défis de la semaine', wkn, 12]]]);
+    all.push(['Modes difficiles 🔥', [
+      ['🔥', 'Peau de serpent', 'Snake difficile : 10 points', sc.snake_hard || 0, 10], ['🐉', 'Reptile de feu', 'Snake difficile : 25 points', sc.snake_hard || 0, 25],
+      ['🏗️', 'Tour bancale', 'Stack difficile : 8 étages', sc.stack_hard || 0, 8], ['🤹', 'Équilibriste', 'Stack difficile : 20 étages', sc.stack_hard || 0, 20],
+      ['🛡️', 'Garde de fer', 'Néon Défense difficile : 10 vagues', sc['neon-defense_hard'] || 0, 10], ['🏰', 'Invincible', 'Néon Défense difficile : 30 vagues', sc['neon-defense_hard'] || 0, 30]]]);
     // Succès secrets : n'apparaissent qu'une fois débloqués (6e valeur = true)
     const doneN = all.reduce((n, [, l]) => n + l.filter(a => a[3] >= a[4]).length, 0), maxPl = Math.max(0, ...Object.values(pl).map(v => +v || 0));
     all.push(['Secrets', [
@@ -278,7 +284,7 @@
     try {
       const cat = await catalog(), keys = []; cat.forEach(g => (g.scores || []).forEach(k => keys.push(k.k)));
       if (top) Arcade._lastTop = top;
-      const defs = Arcade.achDefs({ sc: d.scores, pl: d.plays, op: d.opened, ac: d.ach, top: Arcade._lastTop, keys, cat, daily: d.daily });
+      const defs = Arcade.achDefs({ sc: d.scores, pl: d.plays, op: d.opened, ac: d.ach, top: Arcade._lastTop, keys, cat, daily: d.daily, weekly: d.weekly });
       const done = []; defs.forEach(([, l]) => l.forEach(a => { if (a[3] >= a[4]) done.push(a[1]); }));
       let seen = null; try { seen = JSON.parse(localStorage.getItem('arcade_ach_seen')); } catch (_) {}
       if (!Array.isArray(seen)) { localStorage.setItem('arcade_ach_seen', JSON.stringify(done)); return; }
@@ -326,11 +332,44 @@
     const ch = Arcade.dailyChallenge();
     if (!o.done && game === ch.game && (o.p[game] || 0) >= ch.target) {
       o.done = true; try { localStorage.setItem('arcade_day', JSON.stringify(o)); } catch (_) {}
-      showToast('Défi du jour réussi !', ch.text + ' — bravo !', '🎯');
+      showToast('Défi du jour réussi !', ch.text + ' — bravo !', '🎯'); weekDaily();
       const t = Arcade.token(); if (t) Arcade.api('score', { token: t, daily: ch.date });
     }
   }
-  Arcade.day = function (game, score) { score = Number(score); if (!(score > 0)) return; const o = dayState(); o.p[game] = Math.max(o.p[game] || 0, score); dayCommit(o, game); };
+  Arcade.day = function (game, score) { score = Number(score); if (!(score > 0)) return; const o = dayState(); o.p[game] = Math.max(o.p[game] || 0, score); dayCommit(o, game); weekCommit(game, score); };
+
+  // ---------- Défi de la semaine : 3 objectifs (record sur un jeu, record sur un autre, 4 défis du jour) ----------
+  const weekStart = (d) => { d = d ? new Date(d.getTime()) : new Date(); const k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  Arcade.weekStart = weekStart;
+  Arcade.weeklyChallenge = function (wk) {
+    wk = wk || weekStart(); let h = 2166136261;
+    for (let i = 0; i < wk.length; i++) { h ^= wk.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    const sc = POOL.slice(0, 11), a = h % sc.length; let b = (h >>> 9) % sc.length; if (b === a) b = (b + 1) % sc.length;
+    const big = (e) => Math.round(e.t[2] * 1.5 / 5) * 5 || e.t[2], mid = (e) => e.t[2];
+    const A = sc[a], B = sc[b], ta = big(A), tb = mid(B);
+    return { week: wk, goals: [
+      { game: A.g, name: A.n, target: ta, text: A.f(ta) },
+      { game: B.g, name: B.n, target: tb, text: B.f(tb) },
+      { game: '', name: 'Défis du jour', target: 4, text: 'Réussis 4 défis du jour cette semaine' }
+    ] };
+  };
+  const weekState = () => { let o = null; try { o = JSON.parse(localStorage.getItem('arcade_week')); } catch (_) {} const w = weekStart(); if (!o || o.w !== w) o = { w, p: {}, dd: 0, done: false }; return o; };
+  Arcade.weeklyProgress = function () {
+    const ch = Arcade.weeklyChallenge(), o = weekState();
+    const vals = [o.p[ch.goals[0].game] || 0, o.p[ch.goals[1].game] || 0, o.dd || 0];
+    return { ch, vals, done: !!o.done, ok: ch.goals.map((g, i) => vals[i] >= g.target) };
+  };
+  function weekCheck(o) {
+    try { localStorage.setItem('arcade_week', JSON.stringify(o)); } catch (_) {}
+    if (o.done) return;
+    const ch = Arcade.weeklyChallenge(), ok = ch.goals.every((g, i) => (i === 2 ? o.dd : (o.p[g.game] || 0)) >= g.target);
+    if (!ok) return;
+    o.done = true; try { localStorage.setItem('arcade_week', JSON.stringify(o)); } catch (_) {}
+    showToast('Défi de la semaine réussi !', 'Les 3 objectifs sont remplis — bravo !', '🏅');
+    const t = Arcade.token(); if (t) Arcade.api('score', { token: t, weekly: ch.week });
+  }
+  function weekCommit(game, score) { const o = weekState(); o.p[game] = Math.max(o.p[game] || 0, score); weekCheck(o); }
+  function weekDaily() { const o = weekState(); o.dd = (o.dd || 0) + 1; weekCheck(o); }
   Arcade._dayAdd = function (game, n) { const o = dayState(); o.p[game] = (o.p[game] || 0) + n; dayCommit(o, game); };
 
   window.Arcade = Arcade;

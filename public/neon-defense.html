@@ -58,6 +58,7 @@ canvas{display:block}
     <div class="pill wave">🌊 <span class="v" id="wave">0</span><span style="color:#566">/<span id="waveMax">30</span></span></div>
     <button class="startbtn" id="startBtn">Vague 1 ▶</button>
     <button class="speedbtn" id="speedBtn">▶ x1</button>
+    <button class="speedbtn" id="hardBtn" title="Mode difficile : modifiable avant la première vague">🔥 Normal</button>
   </div>
   <div class="board-wrap">
     <canvas id="cv"></canvas>
@@ -147,7 +148,9 @@ function waveComp(n){
   if(n===N_WAVES){ q.push({type:'titan',t:t+1.5}); }
   return q;
 }
-function enemyStats(type,n){
+let hard=false; try{ hard=localStorage.getItem('ndef_hard')==='1'; }catch(e){}
+function enemyStats(type,n){ const st=enemyStats0(type,n); if(hard){ st.hp*=1.6; st.spd*=1.15; st.reward=Math.round(st.reward*0.9); } return st; }
+function enemyStats0(type,n){
   const s=1+(n-1)*0.34;
   if(type==='normal')    return {hp:30*s,  spd:1.57,  r:0.30, reward:7,   col:'#ff4d8d'};
   if(type==='fast')      return {hp:18*s,  spd:2.8,   r:0.24, reward:6,   col:'#ffb14e'};
@@ -162,7 +165,7 @@ function enemyStats(type,n){
 // ── état ────────────────────────────────────────────────────────
 let gold,lives,wave,phase,enemies,towers,bullets,parts,spawnQ,spawnI,speed,selCell,selTower;
 function reset(){
-  gold=100; lives=15; wave=0; phase='build';
+  gold=hard?80:100; lives=hard?10:15; wave=0; phase='build';
   enemies=[]; towers=[]; bullets=[]; parts=[]; spawnQ=[]; spawnI=0; speed=1;
   selCell=null; selTower=null;
   closeMenus(); updateHUD();
@@ -255,6 +258,10 @@ let spawnT=0;
 document.getElementById('startBtn').onclick=startWave;
 document.getElementById('speedBtn').onclick=()=>{ speed=speed===1?2:1; const b=document.getElementById('speedBtn'); b.textContent=(speed===2?'▶▶ x2':'▶ x1'); b.classList.toggle('on',speed===2); };
 document.getElementById('ovBtn').onclick=reset;
+const hardBtn=document.getElementById('hardBtn');
+function paintHard(){ hardBtn.textContent=hard?'🔥 Difficile':'🔥 Normal'; hardBtn.style.background=hard?'#ff3b6b':''; }
+hardBtn.onclick=()=>{ if(wave>0&&phase!=='over') return; hard=!hard; try{ localStorage.setItem('ndef_hard',hard?'1':'0'); }catch(e){} paintHard(); reset(); };
+paintHard();
 
 // ── tir des tours ───────────────────────────────────────────────
 function fireTower(t){
@@ -342,7 +349,7 @@ function step(dt){
   // fin de vague
   if(phase==='wave' && spawnI>=spawnQ.length && enemies.length===0){
     phase='build';
-    if(window.Arcade)Arcade.report('neon-defense',wave);
+    if(window.Arcade)Arcade.report(hard?'neon-defense_hard':'neon-defense',wave);
     if(wave>=N_WAVES){ gameOver(true); return; }
     gold+=14+wave*3; // bonus de fin de vague
     setStartBtn(); updateHUD();

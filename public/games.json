@@ -12,6 +12,10 @@
    "scores": [
     {
      "k": "snake"
+    },
+    {
+     "k": "snake_hard",
+     "l": "mode difficile"
     }
    ]
   },
@@ -317,6 +321,10 @@
     {
      "k": "neon-defense",
      "l": "vagues repoussées"
+    },
+    {
+     "k": "neon-defense_hard",
+     "l": "mode difficile"
     }
    ]
   },
@@ -333,6 +341,10 @@
     {
      "k": "stack",
      "l": "étages"
+    },
+    {
+     "k": "stack_hard",
+     "l": "mode difficile"
     }
    ]
   },

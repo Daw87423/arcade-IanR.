@@ -77,6 +77,8 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
       <div class="ov-title" id="ovTitle">Snake</div>
       <div class="ov-sub" id="ovSub">Mange les pommes, grandis, évite tes propres anneaux et les murs.</div>
       <button class="btn" id="play">Jouer ▶</button>
+      <button class="btn" id="playH" style="margin-top:8px;background:linear-gradient(135deg,#ff7a3d,#ff3b6b)">Mode difficile 🔥</button>
+      <div class="ov-sub" style="font-size:12px;opacity:.8;margin-top:6px">Difficile : plus rapide, des obstacles apparaissent. Classement à part.</div>
     </div>
   </div>
   <div class="dpad">
@@ -91,22 +93,25 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
 <script>
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const N=20, CELL=cv.width/N;
+let hard=false, obs=[], bestH=0, bestN=0;
 let snake, dir, nextDir, food, score, best=0, loop=null, speed, running=false, paused=false;
 const scoreEl=document.getElementById('score'), bestEl=document.getElementById('best');
 const ov=document.getElementById('ov'), ovTitle=document.getElementById('ovTitle'), ovSub=document.getElementById('ovSub');
-Arcade.loadBest('snake').then(b=>{ if(b>best){ best=b; bestEl.textContent=b; } });
+Arcade.loadBest('snake').then(b=>{ if(b>bestN){ bestN=b; } if(!hard){ best=bestN; bestEl.textContent=best; } });
+Arcade.getBest('snake_hard').then(b=>{ if(b>bestH){ bestH=b; } if(hard){ best=bestH; bestEl.textContent=best; } });
 
 function reset(){
   snake=[{x:9,y:10},{x:8,y:10},{x:7,y:10}];
-  dir={x:1,y:0}; nextDir=dir; score=0; speed=175;
+  dir={x:1,y:0}; nextDir=dir; score=0; speed=hard?120:175; obs=[];
   placeFood(); scoreEl.textContent=0;
 }
 function placeFood(){
   do{ food={x:Math.random()*N|0,y:Math.random()*N|0}; }
-  while(snake.some(s=>s.x===food.x&&s.y===food.y));
+  while(snake.some(s=>s.x===food.x&&s.y===food.y)||obs.some(o=>o.x===food.x&&o.y===food.y));
 }
 let t0=0;
-function startGame(){
+function startGame(h){
+  hard=h===true; best=hard?bestH:bestN; bestEl.textContent=best;
   t0=Date.now(); reset(); running=true; paused=false; ov.classList.add('hide');
   clearInterval(loop); loop=setInterval(tick,speed);
 }
@@ -114,13 +119,20 @@ function tick(){
   if(paused) return;
   dir=nextDir;
   const head={x:snake[0].x+dir.x, y:snake[0].y+dir.y};
-  if(head.x<0||head.x>=N||head.y<0||head.y>=N||snake.some(s=>s.x===head.x&&s.y===head.y)){
+  if(head.x<0||head.x>=N||head.y<0||head.y>=N||snake.some(s=>s.x===head.x&&s.y===head.y)||obs.some(o=>o.x===head.x&&o.y===head.y)){
     return gameOver();
   }
   snake.unshift(head);
   if(head.x===food.x&&head.y===food.y){
     score++; scoreEl.textContent=score; placeFood();
-    if(speed>100&&score%5===0){ speed-=6; clearInterval(loop); loop=setInterval(tick,speed); }
+    if(hard){
+      if(speed>55&&score%3===0){ speed-=5; clearInterval(loop); loop=setInterval(tick,speed); }
+      if(score%4===0&&obs.length<12){ // un obstacle, jamais collé à la tête ni sur la pomme
+        for(let k=0;k<30;k++){ const o={x:Math.random()*N|0,y:Math.random()*N|0};
+          if(Math.abs(o.x-head.x)+Math.abs(o.y-head.y)<5||snake.some(s=>s.x===o.x&&s.y===o.y)||obs.some(q=>q.x===o.x&&q.y===o.y)||(o.x===food.x&&o.y===food.y)) continue;
+          obs.push(o); break; }
+      }
+    } else if(speed>100&&score%5===0){ speed-=6; clearInterval(loop); loop=setInterval(tick,speed); }
   }else{ snake.pop(); }
   draw();
 }
@@ -131,6 +143,10 @@ function draw(){
   // pomme
   ctx.fillStyle='#ff3b6b'; ctx.shadowColor='#ff3b6b'; ctx.shadowBlur=16;
   roundRect(food.x*CELL+3,food.y*CELL+3,CELL-6,CELL-6,5); ctx.fill();
+  ctx.shadowBlur=0;
+  // obstacles (mode difficile)
+  ctx.fillStyle='#ff7a3d'; ctx.shadowColor='#ff7a3d'; ctx.shadowBlur=10;
+  obs.forEach(o=>{ roundRect(o.x*CELL+2,o.y*CELL+2,CELL-4,CELL-4,4); ctx.fill(); });
   ctx.shadowBlur=0;
   // serpent
   snake.forEach((s,i)=>{
@@ -143,11 +159,11 @@ function draw(){
 }
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 function gameOver(){
-  clearInterval(loop); running=false; if(score===0&&Date.now()-t0<5000&&window.Arcade)Arcade.ach('snake_vite'); if(window.Arcade)Arcade.day('snake',score);
-  if(score>best){best=score;bestEl.textContent=best; Arcade.saveBest('snake',best);}
+  clearInterval(loop); running=false; if(!hard&&score===0&&Date.now()-t0<5000&&window.Arcade)Arcade.ach('snake_vite'); if(window.Arcade&&!hard)Arcade.day('snake',score);
+  if(score>best){best=score;bestEl.textContent=best; if(hard)bestH=best; else bestN=best; Arcade.saveBest(hard?'snake_hard':'snake',best);}
   ovTitle.textContent='Perdu !';
   ovSub.innerHTML='Score : <b style="color:var(--neon)">'+score+'</b>'+(score===best&&score>0?' — nouveau record ! 🏆':'');
-  document.getElementById('play').textContent='Rejouer ▶';
+  document.getElementById('play').textContent='Rejouer ▶'; document.getElementById('playH').textContent='Difficile 🔥';
   ov.classList.remove('hide');
 }
 function turn(d){
@@ -170,7 +186,8 @@ cv.addEventListener('touchend',e=>{
   const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
   if(Math.abs(dx)>Math.abs(dy)) turn(dx>0?'right':'left'); else turn(dy>0?'down':'up');
 });
-document.getElementById('play').onclick=startGame;
+document.getElementById('play').onclick=()=>startGame(false);
+document.getElementById('playH').onclick=()=>startGame(true);
 reset(); draw();
 
 Arcade.onHide(()=>{ if(running)paused=true; });

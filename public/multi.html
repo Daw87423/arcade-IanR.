@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Parties en ligne</title>
+<script>if(!localStorage.getItem('arcade_token'))location.replace('index.html');</script>
+<style>
+  :root{--bg:#070a14;--ink:#e8f0ff;--dim:#7a8ab0;--a:#23e7ff;--b:#ff3df0;--g:#39ff9e;--panel:#0e1426;--line:#222c4d}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:56px 12px 24px;-webkit-tap-highlight-color:transparent;user-select:none}
+  h1{font-size:clamp(18px,5vw,26px);letter-spacing:.16em;text-transform:uppercase;text-align:center;text-shadow:0 0 10px var(--a),0 0 24px var(--b)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;width:min(96vw,520px);display:flex;flex-direction:column;gap:10px;align-items:center}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+  button,.btn{font:inherit;font-weight:800;font-size:14px;color:#06101c;background:var(--g);border:none;border-radius:10px;padding:10px 16px;cursor:pointer;text-decoration:none;display:inline-block}
+  button.sec{background:transparent;color:var(--ink);border:1px solid #33406b}
+  button.sel{background:var(--a)}
+  button:disabled{opacity:.4;cursor:default}
+  input{font:inherit;font-size:18px;font-weight:800;letter-spacing:.3em;text-transform:uppercase;text-align:center;width:9em;background:#070b18;color:#fff;border:1px solid #33406b;border-radius:10px;padding:9px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+  .dim{color:var(--dim);font-size:13px;text-align:center;line-height:1.5}
+  .msg{font-size:14px;min-height:20px;text-align:center}
+  .err{color:#ff6b86}
+  .code{font-size:34px;font-weight:900;letter-spacing:.3em;color:#fff;text-shadow:0 0 12px var(--a)}
+  .vs{display:flex;gap:10px;align-items:center;font-weight:800;font-size:15px}
+  .tag{border-radius:999px;padding:3px 11px;border:1px solid var(--line)}
+  .tag.turn{border-color:var(--g);box-shadow:0 0 10px -2px var(--g)}
+  /* plateaux */
+  .b3{display:grid;grid-template-columns:repeat(3,92px);gap:6px}
+  .b3 button{width:92px;height:92px;font-size:50px;background:#0b1124;border:1px solid var(--line);color:#fff;padding:0}
+  .p4{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;background:#0a2a8a;padding:8px;border-radius:12px;width:min(92vw,420px)}
+  .p4 div{aspect-ratio:1;border-radius:50%;background:#050a1c;cursor:pointer}
+  .p4 .c0{background:#ffe21a;box-shadow:0 0 8px #ffe21a}.p4 .c1{background:#ff3d5a;box-shadow:0 0 8px #ff3d5a}.p4 .last{outline:3px solid #fff}
+  .ch{display:grid;grid-template-columns:repeat(8,1fr);width:min(94vw,440px);border:2px solid #33406b}
+  .ch div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:min(8.4vw,38px);cursor:pointer;position:relative;line-height:1}
+  .ch .l{background:#8a9ac4}.ch .d{background:#4a5a8c}
+  .ch .sel{background:#39ff9e!important}.ch .lastm{box-shadow:inset 0 0 0 3px #ffe21a}.ch .chk{background:#ff5b6e!important}
+  .ch .dot::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(6,16,28,.55)}
+  .pw{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}.pb{color:#0a0f1e;text-shadow:0 0 2px #fff}
+  .promo{display:flex;gap:8px}
+  .gridn{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;width:min(92vw,330px);background:#0b2540;padding:4px;border-radius:8px}
+  .gridn div{aspect-ratio:1;background:#0a1830;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;color:#fff}
+  .gridn .ship{background:#3a6ea5}.gridn .hit{background:#ff4d4d!important}.gridn .miss{color:#8fb7ff}.gridn .sunk{outline:2px solid #ff4d4d;outline-offset:-2px}.gridn .prev{background:#39ff9e!important}.gridn .bad{background:#ff4d4d!important}
+  .boards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+  .res{font-size:22px;font-weight:900;text-align:center}
+  .back{position:fixed;top:10px;left:10px;z-index:99;font-size:13px;font-weight:700;text-decoration:none;color:#fff;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);padding:6px 12px;border-radius:999px}
+  :focus-visible{outline:3px solid var(--a);outline-offset:2px}
+</style>
+</head>
+<body>
+<a class="back" href="index.html" aria-label="Retour au menu">← Menu</a>
+<h1>Parties en ligne</h1>
+<div id="app" style="display:flex;flex-direction:column;gap:12px;align-items:center;width:100%"></div>
+<script src="engines.js"></script>
+<script src="auth.js"></script>
+<script>
+const $=(s,r)=> (r||document).querySelector(s);
+const GAMES={morpion:'Morpion',puissance4:'Puissance 4',echecs:'Échecs','bataille-navale':'Bataille navale'};
+const app=$('#app'); const T=()=>Arcade.token();
+let game=new URLSearchParams(location.search).get('game'); if(!GAMES[game]) game='morpion';
+let room=null, poll=null, busy=false, lastV=0, sel=null, flip=false, ships=[], cur=0, horiz=true, hover=null;
+const el=(tag,cls,txt)=>{ const e=document.createElement(tag); if(cls)e.className=cls; if(txt!=null)e.textContent=txt; return e; };
+const api=(action,extra)=>Arcade.api('room',Object.assign({token:T(),action},extra||{}));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---------------- Lobby ----------------
+function lobby(msg){
+  clearInterval(poll); room=null; app.innerHTML=''; lastV=0;
+  const c=el('div','card'); app.appendChild(c);
+  const tabs=el('div','tabs'); c.appendChild(tabs);
+  for(const k in GAMES){ const b=el('button',k===game?'sel':'sec',GAMES[k]); b.onclick=()=>{ game=k; lobby(); }; tabs.appendChild(b); }
+  c.appendChild(el('div','dim','Joue à '+GAMES[game]+' contre un ami, chacun sur son appareil. Crée une partie et partage le code, ou entre le code de ton ami.'));
+  const cr=el('button',null,'➕ Créer une partie'); cr.onclick=async()=>{ cr.disabled=true; const r=await api('create',{game}); if(!r.ok){ lobby(r.data&&r.data.error||'Création impossible.'); return; } enter(r.data.code); }; c.appendChild(cr);
+  const j=el('div','row'); const inp=el('input'); inp.maxLength=5; inp.placeholder='CODE'; inp.setAttribute('aria-label','Code de la partie'); const jb=el('button','sec','Rejoindre');
+  jb.onclick=async()=>{ const code=inp.value.trim().toUpperCase(); if(code.length!==5){ m.textContent='Le code a 5 caractères.'; m.className='msg err'; return; } const r=await api('join',{code}); if(!r.ok){ m.textContent=r.data&&r.data.error||'Impossible de rejoindre.'; m.className='msg err'; return; } if(r.data.game!==game){ game=r.data.game; } enter(code); };
+  j.append(inp,jb); c.appendChild(j);
+  const m=el('div','msg'+(msg?' err':''),msg||''); c.appendChild(m);
+  let last=null; try{ last=JSON.parse(localStorage.getItem('arcade_lastroom')||'null'); }catch(e){}
+  if(last&&last.code){ const rb=el('button','sec','↩ Reprendre ma dernière partie ('+(GAMES[last.game]||'')+' · '+last.code+')'); rb.onclick=()=>enter(last.code); c.appendChild(rb); }
+  const url=new URLSearchParams(location.search).get('code'); if(url&&!lobby.done){ lobby.done=1; inp.value=url.toUpperCase().slice(0,5); jb.click(); }
+}
+function enter(code){
+  try{ localStorage.setItem('arcade_lastroom',JSON.stringify({code,game})); }catch(e){}
+  room={code}; lastV=0; sel=null; ships=[]; cur=0; horiz=true; app.innerHTML=''; app.appendChild(el('div','dim','Connexion à la partie…'));
+  clearInterval(poll); tick(); poll=setInterval(()=>{ if(!document.hidden||Math.random()<.3) tick(); },1100);
+}
+async function tick(){
+  if(busy||!room) return; busy=true;
+  try{
+    const r=await api('state',{code:room.code,v:lastV});
+    if(!r.ok){ if(r.status===404||r.status===403){ clearInterval(poll); try{localStorage.removeItem('arcade_lastroom');}catch(e){} lobby(r.data.error); } return; }
+    if(r.data.changed) apply(r.data);
+  } finally { busy=false; }
+}
+function apply(d){ lastV=d.v; room=Object.assign(room,d); game=d.game; flip=(d.game==='echecs'&&d.me===1); sel=null; render(); }
+async function send(mv){
+  if(busy) return; busy=true;
+  try{ const r=await api('move',{code:room.code,mv}); if(!r.ok){ flash(r.data&&r.data.error||'Coup refusé.'); return; } apply(r.data); }
+  finally{ busy=false; }
+}
+let flashT; function flash(t){ const m=$('#note'); if(!m) return; m.textContent=t; m.className='msg err'; clearTimeout(flashT); flashT=setTimeout(()=>{ m.textContent=''; },2500); }
+
+// ---------------- Salle ----------------
+function header(parent){
+  const hd=el('div','card'); parent.appendChild(hd);
+  const sh=el('div','dim'); sh.innerHTML='Code de la partie'; hd.appendChild(sh);
+  hd.appendChild(el('div','code',room.code));
+  const row=el('div','row'); const cp=el('button','sec','🔗 Copier le lien'); cp.onclick=async()=>{ const u=location.origin+location.pathname+'?game='+game+'&code='+room.code; try{ await navigator.clipboard.writeText(u); cp.textContent='✔ Lien copié'; }catch(e){ prompt('Lien à partager :',u); } }; row.appendChild(cp); hd.appendChild(row);
+  const names=room.names||['',''], vs=el('div','vs');
+  const t0=el('span','tag'+(room.w===null&&room.started&&turnOf()===0?' turn':''),names[0]+(room.me===0?' (toi)':'')), t1=el('span','tag'+(room.w===null&&room.started&&turnOf()===1?' turn':''),(names[1]||'…')+(room.me===1?' (toi)':''));
+  vs.append(t0,el('span',null,'⚔'),t1); hd.appendChild(vs);
+  return hd;
+}
+function turnOf(){ const v=room.view; if(v.turn===undefined) return -1; return v.turn; }
+function banner(parent){
+  const box=el('div','card'); parent.appendChild(box);
+  let txt='', cls='msg';
+  if(room.w!==null){ const me=room.me; txt=room.w===-1?'🤝 Match nul'+(room.res&&room.res.reason==='annulée'?' (partie annulée)':''):(room.w===me?'🏆 Tu as gagné !':'😕 Tu as perdu'); if(room.res&&room.res.reason==='abandon') txt+=room.res.by===me?' (tu as abandonné)':' (abandon de l\'adversaire)'; cls='res'; }
+  else if(!room.started) txt='⏳ En attente de ton adversaire : donne-lui le code '+room.code;
+  else if(game==='bataille-navale'&&room.view.ph==='place') txt=room.view.ready[room.me]?'⏳ Flotte prête, en attente de l\'adversaire…':'Place ta flotte puis valide.';
+  else txt=turnOf()===room.me?'👉 À toi de jouer !':'⏳ Au tour de '+esc(room.names[1-room.me]||'ton adversaire')+'…';
+  const t=el('div',cls); t.innerHTML=txt; box.appendChild(t);
+  const note=el('div','msg'); note.id='note'; box.appendChild(note);
+  const row=el('div','row'); box.appendChild(row);
+  if(room.w===null){ const rb=el('button','sec','🏳 Abandonner'); rb.onclick=async()=>{ if(room.started&&!confirm('Abandonner la partie ?')) return; const r=await api('resign',{code:room.code}); if(r.ok&&r.data.v) apply(r.data); }; row.appendChild(rb); }
+  else { const nb=el('button',null,'Nouvelle partie'); nb.onclick=()=>{ try{localStorage.removeItem('arcade_lastroom');}catch(e){} lobby(); }; row.appendChild(nb); }
+}
+function render(){
+  app.innerHTML=''; header(app);
+  const boardBox=el('div','card'); boardBox.style.alignItems='center'; app.appendChild(boardBox);
+  if(game==='morpion') drawMorpion(boardBox); else if(game==='puissance4') drawP4(boardBox); else if(game==='echecs') drawChess(boardBox); else drawNavale(boardBox);
+  banner(app);
+}
+const myTurn=()=>room.w===null&&room.started&&turnOf()===room.me;
+
+function drawMorpion(box){ const g=el('div','b3'); box.appendChild(g);
+  room.view.b.forEach((v,i)=>{ const b=el('button',null,v===-1?'':(v===0?'✕':'○')); b.style.color=v===0?'#23e7ff':'#ff3df0'; b.disabled=v!==-1||!myTurn(); b.onclick=()=>send({i}); g.appendChild(b); }); }
+function drawP4(box){ const v=room.view, g=el('div','p4'); box.appendChild(g);
+  for(let r=0;r<6;r++) for(let c=0;c<7;c++){ const i=r*7+c, d=el('div',v.b[i]===-1?'':'c'+v.b[i]+(v.last===i?' last':'')); d.onclick=()=>{ if(myTurn()) send({c}); }; g.appendChild(d); }
+  box.appendChild(el('div','dim','Tu es les '+(room.me===0?'jaunes 🟡':'rouges 🔴')+'. Touche une colonne.')); }
+
+const PIECES={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+function drawChess(box){
+  const s=room.view, g=el('div','ch'); box.appendChild(g);
+  const legal=(sel!=null&&myTurn())?Engines.chessLegal(s,sel):[]; const dests=new Set(legal.map(m=>m.to));
+  const kingSq=s.check?s.b.indexOf(s.turn===0?'K':'k'):-1;
+  for(let k=0;k<64;k++){ const i=flip?63-k:k, r=i>>3, c=i&7, ch=s.b[i];
+    const d=el('div',((r+c)%2?'d':'l')+(sel===i?' sel':'')+(s.last&&(s.last[0]===i||s.last[1]===i)?' lastm':'')+(dests.has(i)?' dot':'')+(i===kingSq?' chk':''));
+    if(ch){ d.appendChild(el('span',ch===ch.toUpperCase()?'pw':'pb',PIECES[ch])); }
+    d.onclick=()=>clickChess(i,legal); g.appendChild(d); }
+  box.appendChild(el('div','dim','Tu joues les '+(room.me===0?'blancs':'noirs')+'. Touche une pièce, puis sa destination.'));
+  if(room.pendingPromo){ const pr=el('div','promo'); for(const q of ['q','r','b','n']){ const b=el('button','sec',PIECES[room.me===0?q.toUpperCase():q]); b.style.fontSize='26px'; b.onclick=()=>{ const m=room.pendingPromo; room.pendingPromo=null; send({from:m.from,to:m.to,promo:q}); }; pr.appendChild(b); } box.appendChild(el('div','dim','Promotion : choisis la pièce')); box.appendChild(pr); }
+}
+function clickChess(i,legal){
+  if(!myTurn()) return; const s=room.view, ch=s.b[i], mine=ch!==''&&((ch===ch.toUpperCase())===(room.me===0));
+  if(sel!=null&&legal.some(m=>m.to===i)){ const m=legal.find(x=>x.to===i); if(m.promo){ room.pendingPromo={from:sel,to:i}; sel=null; render(); return; } const from=sel; sel=null; send({from,to:i}); return; }
+  sel=mine?i:null; render();
+}
+
+// ---------------- Bataille navale ----------------
+const FL=[5,4,3,3,2];
+function shipCells(sh){ const out=[]; for(let k=0;k<sh.len;k++) out.push((sh.h?sh.y:sh.y+k)*10+(sh.h?sh.x+k:sh.x)); return out; }
+function fits(sh,skip){ const used=new Set(); ships.forEach((o,i)=>{ if(i!==skip) shipCells(o).forEach(c=>used.add(c)); }); for(let k=0;k<sh.len;k++){ const x=sh.h?sh.x+k:sh.x, y=sh.h?sh.y:sh.y+k; if(x<0||y<0||x>9||y>9||used.has(y*10+x)) return false; } return true; }
+function randomFleet(){ for(let t=0;t<200;t++){ ships=[]; let ok=true; for(const len of FL){ let placed=false; for(let k=0;k<100&&!placed;k++){ const sh={x:(Math.random()*10)|0,y:(Math.random()*10)|0,len,h:Math.random()<.5}; if(fits(sh)){ ships.push(sh); placed=true; } } if(!placed){ ok=false; break; } } if(ok) return; } }
+function drawNavale(box){
+  const v=room.view;
+  if(v.ph==='place'&&!v.ready[room.me]){
+    box.appendChild(el('div','dim','Pose tes bateaux ('+ships.length+'/5). Touche la grille pour placer le bateau de '+(FL[ships.length]||'—')+' cases ; touche un bateau posé pour l\'enlever.'));
+    const g=el('div','gridn'); box.appendChild(g); const occ=new Map(); ships.forEach((s,si)=>shipCells(s).forEach(c=>occ.set(c,si)));
+    const prev=(hover!=null&&ships.length<5)?{x:hover%10,y:(hover/10)|0,len:FL[ships.length],h:horiz}:null; const pc=prev?new Set(shipCells(prev)):new Set(), pok=prev?fits(prev):false;
+    for(let i=0;i<100;i++){ const d=el('div',occ.has(i)?'ship':(pc.has(i)?(pok?'prev':'bad'):'')); d.onclick=()=>{ if(occ.has(i)){ ships.splice(occ.get(i),1); render(); return; } if(ships.length>=5) return; const sh={x:i%10,y:(i/10)|0,len:FL[ships.length],h:horiz}; if(!fits(sh)){ flash('Ça ne rentre pas ici.'); return; } ships.push(sh); render(); }; d.onmouseenter=()=>{ if(hover!==i){ hover=i; render(); } }; g.appendChild(d); }
+    const row=el('div','row'); box.appendChild(row);
+    const rot=el('button','sec','↻ '+(horiz?'Horizontal':'Vertical')); rot.onclick=()=>{ horiz=!horiz; render(); }; const rnd=el('button','sec','🎲 Aléatoire'); rnd.onclick=()=>{ randomFleet(); render(); }; const clr=el('button','sec','Effacer'); clr.onclick=()=>{ ships=[]; render(); };
+    const ok=el('button',null,'✔ Valider ma flotte'); ok.disabled=ships.length<5; ok.onclick=()=>send({ships}); row.append(rot,rnd,clr,ok); return;
+  }
+  const boards=el('div','boards'); box.appendChild(boards);
+  const mk=(title,build)=>{ const w=el('div'); w.style.cssText='display:flex;flex-direction:column;gap:4px;align-items:center'; w.appendChild(el('div','dim',title)); const g=el('div','gridn'); build(g); w.appendChild(g); boards.appendChild(w); };
+  const mineSet=new Set((v.mine||[]).flat()), onMe=new Map((v.shotsOnMe||[]).map(t=>[t[0],t[1]]));
+  mk('Ma flotte',g=>{ for(let i=0;i<100;i++){ const d=el('div',(mineSet.has(i)?'ship ':'')+(onMe.get(i)===1?'hit':'')); if(onMe.has(i)&&onMe.get(i)===0){ d.textContent='•'; d.className+=' miss'; } g.appendChild(d); } });
+  const my=new Map((v.myShots||[]).map(t=>[t[0],t[1]])), sunk=new Set((v.sunk||[]).flat()), reveal=new Set((v.reveal||[]).flat());
+  mk('Mes tirs',g=>{ for(let i=0;i<100;i++){ let cl=''; if(my.get(i)===1) cl='hit'+(sunk.has(i)?' sunk':''); else if(reveal.has(i)&&!my.has(i)) cl='ship'; const d=el('div',cl); if(my.get(i)===0){ d.textContent='•'; d.className='miss'; } d.onclick=()=>{ if(myTurn()&&!my.has(i)) send({x:i%10,y:(i/10)|0}); }; g.appendChild(d); } });
+}
+addEventListener('keydown',e=>{ if(game==='bataille-navale'&&room&&room.view&&room.view.ph==='place'&&(e.key==='r'||e.key==='R')){ horiz=!horiz; render(); } });
+
+lobby();
+</script>
+</body>
+</html>

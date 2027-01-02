@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Néon Sprint</title>
+<script>if(!localStorage.getItem('arcade_token'))location.replace('index.html');</script>
+<style>
+  :root{--bg:#050a14;--ink:#e8f6ff;--dim:#6f86a8;--a:#23e7ff;--b:#ff3d7a;--c:#ffe21a}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100dvh;gap:8px;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:none}
+  h1{font-size:clamp(16px,4.6vw,24px);letter-spacing:.22em;font-weight:800;text-transform:uppercase;color:#fff;text-shadow:0 0 8px var(--a),0 0 22px var(--b)}
+  .hud{display:flex;gap:18px;font-size:12px;color:var(--dim);justify-content:center}
+  .hud b{color:#fff;font-size:15px}
+  .wrap{position:relative;height:min(76dvh,640px);aspect-ratio:400/640;max-width:96vw}
+  canvas{width:100%;height:100%;display:block;border-radius:14px;background:#08111f;border:1px solid #17304f;box-shadow:0 24px 60px -20px #000;touch-action:none}
+  .panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(5,10,20,.92);border-radius:14px;text-align:center;padding:20px}
+  .panel.hidden{display:none}
+  .panel .big{font-size:clamp(20px,6vw,28px);font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#fff}
+  .panel p{font-size:12.5px;color:var(--dim);max-width:34ch;line-height:1.6}
+  button{font:inherit;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#050a14;background:var(--a);border:none;border-radius:10px;padding:11px 22px;cursor:pointer;box-shadow:0 0 20px -3px var(--a)}
+  #dash{position:absolute;right:10px;bottom:10px;min-width:0;padding:10px 14px;font-size:12px;background:var(--c);box-shadow:0 0 16px -3px var(--c)}
+  #dash:disabled{opacity:.35}
+  .hint{font-size:11px;color:var(--dim);text-align:center}
+  :focus-visible{outline:3px solid var(--c);outline-offset:2px}
+</style>
+</head>
+<body>
+<a href="index.html" aria-label="Retour au menu" style="position:fixed;top:12px;left:12px;z-index:99;font-family:system-ui,sans-serif;font-size:13px;font-weight:700;text-decoration:none;color:#fff;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.25);padding:6px 12px;border-radius:999px">← Menu</a>
+<h1>Néon Sprint</h1>
+<div class="hud"><div>Score <b id="sc">0</b></div><div>Orbes <b id="orb">0</b></div><div>Record <b id="best">0</b></div></div>
+<div class="wrap">
+  <canvas id="cv" width="400" height="640"></canvas>
+  <button id="dash" aria-label="Dash">⚡ Dash</button>
+  <div class="panel" id="menu">
+    <div class="big" id="mTitle">Néon Sprint</div>
+    <p id="mText">Fonce vers le haut : passe dans les trous des murs, ramasse les orbes jaunes (+50) et le bouclier bleu. Ça accélère !</p>
+    <button id="play">Jouer ▶</button>
+    <p>← → ou Q D · Tactile : glisse le doigt · Espace = Dash (invulnérable un instant)</p>
+  </div>
+</div>
+<div class="hint">Le dash se recharge en 5 secondes</div>
+<script src="auth.js"></script>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height,COLS=8,CW=W/COLS;
+const menu=document.getElementById('menu'),scEl=document.getElementById('sc'),orbEl=document.getElementById('orb'),bestEl=document.getElementById('best'),dashBtn=document.getElementById('dash');
+let best=0,state='menu',p,walls,orbs,dist,spd,orbCount,shield,dashT,dashCD,keys={},tx=null,nextRow,lastGap,last=0,parts=[],shake=0,deadAt=0,scroll=0;
+Arcade.loadBest('sprint').then(b=>{ if(b>best){ best=b; bestEl.textContent=b; } });
+let actx; function beep(f,d,t,v){ try{ if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(),g=actx.createGain(); o.type=t||'sine'; o.frequency.value=f; g.gain.value=v||.05; o.connect(g); g.connect(actx.destination); o.start(); g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+d); o.stop(actx.currentTime+d); }catch(e){} }
+function reset(){
+  p={x:W/2,y:H-110,w:26}; walls=[]; orbs=[]; parts=[]; dist=0; spd=210; orbCount=0; shield=false; dashT=0; dashCD=0; nextRow=0; lastGap=3; scroll=0; tx=null; shake=0;
+  scEl.textContent=0; orbEl.textContent=0;
+}
+function spawnRow(y){
+  const gw=dist<2500?3:2; let g=lastGap+((Math.random()*5)|0)-2; g=Math.max(0,Math.min(COLS-gw,g)); lastGap=g;
+  const cells=[]; for(let c=0;c<COLS;c++) if(c<g||c>=g+gw) cells.push(Math.random()<.88?1:0); else cells.push(0);
+  walls.push({y,cells});
+  const r=Math.random();
+  if(r<.7){ const c=g+((Math.random()*gw)|0); orbs.push({x:c*CW+CW/2,y:y-26,k:'orb'}); }
+  else if(r<.78&&!shield){ const c=g+((Math.random()*gw)|0); orbs.push({x:c*CW+CW/2,y:y-26,k:'shield'}); }
+}
+function startGame(){ reset(); state='play'; menu.classList.add('hidden'); last=performance.now(); }
+function die(){
+  if(shield){ shield=false; dashT=.6; shake=8; beep(200,.25,'sawtooth',.08); return; }
+  state='over'; deadAt=performance.now(); shake=14; beep(90,.5,'sawtooth',.09);
+  for(let i=0;i<30;i++) parts.push({x:p.x,y:p.y,vx:(Math.random()-.5)*400,vy:(Math.random()-.5)*400,l:1});
+  const s=score(); if(s>best){ best=s; bestEl.textContent=best; Arcade.saveBest('sprint',s); }
+  document.getElementById('mTitle').textContent='Score '+s;
+  document.getElementById('mText').innerHTML='Distance '+Math.floor(dist/10)+' m · Orbes '+orbCount+(s>=best&&s>0?'<br>🏆 Meilleur score !':'');
+  document.getElementById('play').textContent='Rejouer ▶';
+  setTimeout(()=>{ if(state==='over') menu.classList.remove('hidden'); },700);
+}
+const score=()=>Math.floor(dist/10)+orbCount*50;
+function dash(){ if(state!=='play'||dashCD>0) return; dashT=.4; dashCD=5; beep(520,.2,'square',.05); }
+dashBtn.onclick=dash;
+addEventListener('keydown',e=>{ const k=e.key.toLowerCase(); keys[k]=1; if(k===' '){ e.preventDefault(); dash(); } if(['arrowleft','arrowright'].includes(k)) e.preventDefault(); });
+addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=0; });
+function setT(e){ const r=cv.getBoundingClientRect(); tx=(e.clientX-r.left)/r.width*W; }
+cv.addEventListener('pointerdown',e=>{ setT(e); }); cv.addEventListener('pointermove',e=>{ if(e.buttons||e.pointerType==='touch') setT(e); });
+cv.addEventListener('pointerup',()=>{ tx=null; }); cv.addEventListener('pointercancel',()=>{ tx=null; });
+document.getElementById('play').onclick=startGame;
+function step(dt){
+  spd=Math.min(470,210+dist/70); const sp=spd*(dashT>0?1.5:1); dist+=sp*dt; scroll=(scroll+sp*dt)%40;
+  dashT=Math.max(0,dashT-dt); dashCD=Math.max(0,dashCD-dt);
+  dashBtn.disabled=dashCD>0; dashBtn.textContent=dashCD>0?'⚡ '+Math.ceil(dashCD)+'s':'⚡ Dash';
+  const mv=330*dt; let dir=0; if(keys.arrowleft||keys.q||keys.a) dir-=1; if(keys.arrowright||keys.d) dir+=1;
+  if(dir) p.x+=dir*mv; else if(tx!=null){ const d=tx-p.x; p.x+=Math.sign(d)*Math.min(Math.abs(d),mv*1.4); }
+  p.x=Math.max(p.w/2,Math.min(W-p.w/2,p.x));
+  for(const w of walls) w.y+=sp*dt; for(const o of orbs) o.y+=sp*dt;
+  nextRow-=sp*dt; if(nextRow<=0){ spawnRow(-30); nextRow=Math.max(190,300-dist/60); }
+  walls=walls.filter(w=>w.y<H+40); orbs=orbs.filter(o=>o.y<H+30);
+  for(const o of orbs){ if(Math.abs(o.x-p.x)<22&&Math.abs(o.y-p.y)<22){ o.y=1e5; if(o.k==='orb'){ orbCount++; orbEl.textContent=orbCount; beep(880,.1,'triangle',.05); } else { shield=true; beep(660,.2,'sine',.06); } for(let i=0;i<8;i++) parts.push({x:p.x,y:p.y,vx:(Math.random()-.5)*200,vy:(Math.random()-.5)*200,l:.6}); } }
+  if(dashT<=0){ for(const w of walls){ if(w.y+14<p.y-p.w/2||w.y-14>p.y+p.w/2) continue; for(let c=0;c<COLS;c++){ if(w.cells[c]&&p.x+p.w/2-3>c*CW&&p.x-p.w/2+3<(c+1)*CW){ die(); return; } } } }
+  scEl.textContent=score();
+}
+function draw(){
+  ctx.save(); if(shake>0){ ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake); shake*=.9; if(shake<.5)shake=0; }
+  ctx.fillStyle='#08111f'; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(35,231,255,.09)'; ctx.lineWidth=1;
+  for(let c=1;c<COLS;c++){ ctx.beginPath(); ctx.moveTo(c*CW,0); ctx.lineTo(c*CW,H); ctx.stroke(); }
+  for(let y=scroll-40;y<H;y+=40){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  if(walls){
+    for(const w of walls){ for(let c=0;c<COLS;c++){ if(!w.cells[c]) continue; ctx.fillStyle='#ff3d7a'; ctx.shadowColor='#ff3d7a'; ctx.shadowBlur=14; ctx.fillRect(c*CW+3,w.y-12,CW-6,24); } }
+    ctx.shadowBlur=0;
+    for(const o of orbs){ if(o.y>H+20) continue; ctx.beginPath(); ctx.arc(o.x,o.y,o.k==='orb'?8:10,0,7); ctx.fillStyle=o.k==='orb'?'#ffe21a':'#23e7ff'; ctx.shadowColor=ctx.fillStyle; ctx.shadowBlur=14; ctx.fill(); if(o.k==='shield'){ ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke(); } }
+    ctx.shadowBlur=0;
+  }
+  if(p&&(state==='play'||(state==='over'&&performance.now()-deadAt<80))){
+    ctx.save(); ctx.translate(p.x,p.y); ctx.globalAlpha=dashT>0?.55:1;
+    ctx.fillStyle='#23e7ff'; ctx.shadowColor='#23e7ff'; ctx.shadowBlur=18;
+    ctx.beginPath(); ctx.moveTo(0,-16); ctx.lineTo(14,14); ctx.lineTo(0,8); ctx.lineTo(-14,14); ctx.closePath(); ctx.fill();
+    if(shield){ ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.shadowColor='#fff'; ctx.beginPath(); ctx.arc(0,0,22,0,7); ctx.stroke(); }
+    if(dashT>0){ ctx.fillStyle='rgba(255,226,26,.5)'; ctx.fillRect(-6,16,12,40); }
+    ctx.restore();
+  }
+  ctx.shadowBlur=0;
+  for(const q of parts){ ctx.globalAlpha=Math.max(0,q.l); ctx.fillStyle='#ffe21a'; ctx.fillRect(q.x,q.y,3,3); } ctx.globalAlpha=1;
+  ctx.restore();
+}
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now;
+  if(state==='play') step(dt);
+  for(const q of parts){ q.x+=q.vx*dt; q.y+=q.vy*dt; q.l-=dt*1.4; } parts=parts.filter(q=>q.l>0);
+  draw(); requestAnimationFrame(loop);
+}
+reset(); requestAnimationFrame(t=>{ last=t; loop(t); });
+Arcade.onHide(()=>{ if(state==='play'){ keys={}; } });
+</script>
+</body>
+</html>

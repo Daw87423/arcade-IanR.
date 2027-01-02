@@ -13,7 +13,7 @@ for g in cat:
     if not re.match(r'^[a-z0-9-]+$',g.get('id','')): errs.append('identifiant invalide : '+g.get('id',''))
     if not os.path.exists('%s/%s.html'%(pub,g['id'])): errs.append('%s : fichier %s.html introuvable'%(g['id'],g['id']))
     if g.get('added') and not re.match(r'^\d{4}-\d{2}-\d{2}$',g['added']): errs.append('%s : date « added » invalide (AAAA-MM-JJ)'%g['id'])
-files={os.path.basename(f)[:-5] for f in glob.glob(pub+'/*.html')}-{'index','404'}
+files={os.path.basename(f)[:-5] for f in glob.glob(pub+'/*.html')}-{'index','404','multi'}
 for f in sorted(files-set(ids)): errs.append('%s.html existe mais n\'est pas dans games.json'%f)
 GUARD="<script>if(!localStorage.getItem('arcade_token'))location.replace('index.html');</script>"
 for gid in ids:
@@ -26,7 +26,9 @@ for gid in ids:
     if not re.search(r'<title>.+</title>',s): errs.append('%s : <title> absent'%gid)
 r=subprocess.run([sys.executable,root+'/tools/build_catalog.py','--check'],capture_output=True,text=True)
 if r.returncode: errs.append((r.stdout+r.stderr).strip())
-for f in ('manifest.webmanifest','sw.js','404.html','auth.js'):
+r=subprocess.run([sys.executable,root+'/tools/sync_engines.py','--check'],capture_output=True,text=True)
+if r.returncode: errs.append((r.stdout+r.stderr).strip())
+for f in ('manifest.webmanifest','sw.js','404.html','auth.js','multi.html','engines.js'):
     if not os.path.exists(pub+'/'+f): errs.append('fichier public manquant : '+f)
 # secrets : l'ancien code admin ne doit plus jamais apparaître
 for dp,dn,fn in os.walk(root):

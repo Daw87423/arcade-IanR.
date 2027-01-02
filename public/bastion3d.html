@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Néon Bastion 3D</title>
+<script>if(!localStorage.getItem('arcade_token'))location.replace('index.html');</script>
+<style>
+  :root{--bg:#05070f;--ink:#e8f0ff;--dim:#7a8ab0;--g:#39ff9e;--c:#23e7ff;--o:#ffb14e;--p:#ff3df0}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none}
+  #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .top{position:fixed;top:0;left:0;right:0;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 8px 0 96px;pointer-events:none}
+  .pill{pointer-events:auto;background:rgba(8,12,26,.82);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:700}
+  .pill small{color:var(--dim);font-weight:600}
+  .bar{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;pointer-events:none}
+  .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;pointer-events:auto}
+  button{font:inherit;font-weight:800;font-size:13px;color:#05070f;background:var(--g);border:none;border-radius:10px;padding:9px 13px;cursor:pointer;box-shadow:0 0 14px -4px var(--g)}
+  button.sec{background:rgba(8,12,26,.85);color:var(--ink);border:1px solid rgba(255,255,255,.22);box-shadow:none}
+  button:disabled{opacity:.4;cursor:default}
+  .tw{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:74px;line-height:1.15}
+  .tw span{font-size:11px;font-weight:600;opacity:.85}
+  #panel{background:rgba(8,12,26,.9);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:8px 10px;pointer-events:auto;display:none;max-width:96vw}
+  #panel .t{font-size:12px;color:var(--dim);text-align:center;margin-bottom:6px}
+  #ov{position:fixed;inset:0;background:rgba(5,7,15,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}
+  #ov.hide{display:none}
+  #ov .big{font-size:clamp(22px,6vw,32px);font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+  #ov p{font-size:13px;color:var(--dim);max-width:40ch;line-height:1.6}
+  .back{position:fixed;top:10px;left:10px;z-index:99;font-family:system-ui,sans-serif;font-size:13px;font-weight:700;text-decoration:none;color:#fff;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);padding:6px 12px;border-radius:999px}
+  :focus-visible{outline:3px solid var(--c);outline-offset:2px}
+</style>
+</head>
+<body>
+<a class="back" href="index.html" aria-label="Retour au menu">← Menu</a>
+<canvas id="gl"></canvas>
+<div class="top">
+  <div class="pill">💰 <span id="gold">0</span></div>
+  <div class="pill">❤️ <span id="lives">0</span></div>
+  <div class="pill">🌊 <span id="wave">0</span><small>/<span id="wmax">20</span></small></div>
+  <div class="pill">🏆 <span id="best">0</span></div>
+</div>
+<div class="bar">
+  <div id="panel"><div class="t" id="pt"></div><div class="row" id="pr"></div></div>
+  <div class="row">
+    <button id="go">Vague 1 ▶</button>
+    <button class="sec" id="spd">x1</button>
+    <button class="sec" id="rl" aria-label="Tourner à gauche">⟲</button>
+    <button class="sec" id="rr" aria-label="Tourner à droite">⟳</button>
+    <button class="sec" id="zi" aria-label="Zoom avant">＋</button>
+    <button class="sec" id="zo" aria-label="Zoom arrière">－</button>
+  </div>
+</div>
+<div id="ov">
+  <div class="big" id="ovT">Néon Bastion 3D</div>
+  <p id="ovS">Protège le cristal ! Touche une case libre pour bâtir une tour, touche une tour pour l'améliorer. Glisse pour tourner la vue. 20 vagues, dont des boss toutes les 5 vagues et des ennemis volants.</p>
+  <button id="play">Jouer ▶</button>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="auth.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+if(typeof THREE==='undefined'){ $('ovS').textContent="La bibliothèque 3D n'a pas pu être chargée : vérifie ta connexion et recharge la page."; $('play').style.display='none'; throw new Error('three.js manquant'); }
+const N=12, MAXW=20, HALF=N/2-.5;
+const WP=[[0,1],[9,1],[9,4],[2,4],[2,7],[9,7],[9,10],[0,10]]; // chemin (cases)
+const cx=i=>i-HALF, cz=j=>j-HALF;
+const pathPts=WP.map(([i,j])=>new THREE.Vector3(cx(i),0,cz(j)));
+const segLen=[]; let PLEN=0; for(let k=1;k<pathPts.length;k++){ const l=pathPts[k].distanceTo(pathPts[k-1]); segLen.push(l); PLEN+=l; }
+const pathCell=new Set(); for(let k=1;k<WP.length;k++){ const [a,b]=WP[k-1],[c,d]=WP[k]; for(let i=Math.min(a,c);i<=Math.max(a,c);i++) for(let j=Math.min(b,d);j<=Math.max(b,d);j++) pathCell.add(i+','+j); }
+function posAt(d,out){ if(d>=PLEN){ out.copy(pathPts[pathPts.length-1]); return out; } let k=0; while(d>segLen[k]){ d-=segLen[k]; k++; } return out.copy(pathPts[k]).lerp(pathPts[k+1],d/segLen[k]); }
+
+const TT={
+  pulsar:{nm:'Pulsar',cost:60,dmg:12,rate:.45,range:2.6,col:0x39ff9e,ds:'tir rapide'},
+  glacier:{nm:'Glacier',cost:80,dmg:4,rate:.7,range:2.4,col:0x23e7ff,slow:.5,ds:'ralentit'},
+  mortier:{nm:'Mortier',cost:120,dmg:34,rate:1.7,range:3.6,col:0xffb14e,splash:1.3,ground:true,ds:'dégâts de zone, sol'},
+  rail:{nm:'Rail',cost:170,dmg:95,rate:2.0,range:5.2,col:0xff3df0,ds:'longue portée'}
+};
+const EN={
+  runner:{hp:38,spd:2.1,rw:5,dmg:1,col:0xff4d8d,sz:.26},
+  brute:{hp:150,spd:1.0,rw:13,dmg:2,col:0xb06bff,sz:.38},
+  flyer:{hp:28,spd:1.9,rw:7,dmg:1,col:0xffe21a,sz:.24,fly:true},
+  boss:{hp:900,spd:.75,rw:120,dmg:8,col:0xffffff,sz:.6}
+};
+
+// ---------- 3D ----------
+const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x05070f); scene.fog=new THREE.Fog(0x05070f,18,40);
+const camera=new THREE.PerspectiveCamera(50,1,.1,100);
+scene.add(new THREE.AmbientLight(0x6070a0,.9)); const dl=new THREE.DirectionalLight(0xffffff,.8); dl.position.set(4,10,6); scene.add(dl);
+let theta=.6, phi=.95, rad=17;
+function placeCam(){ camera.position.set(rad*Math.sin(phi)*Math.sin(theta),rad*Math.cos(phi),rad*Math.sin(phi)*Math.cos(theta)); camera.lookAt(0,0,0); }
+function resize(){ const w=innerWidth,h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; if(w/h<.8) rad=Math.max(rad,20); camera.updateProjectionMatrix(); }
+addEventListener('resize',resize); resize(); placeCam();
+// sol
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(N,N),new THREE.MeshLambertMaterial({color:0x0b1226})); floor.rotation.x=-Math.PI/2; floor.position.y=-.02; scene.add(floor);
+const grid=new THREE.GridHelper(N,N,0x1b2a55,0x14204a); scene.add(grid);
+const pathMat=new THREE.MeshLambertMaterial({color:0x13306a,emissive:0x0a1a45});
+pathCell.forEach(k=>{ const [i,j]=k.split(',').map(Number); const m=new THREE.Mesh(new THREE.BoxGeometry(.94,.05,.94),pathMat); m.position.set(cx(i),0,cz(j)); scene.add(m); });
+const base=new THREE.Mesh(new THREE.OctahedronGeometry(.5),new THREE.MeshLambertMaterial({color:0x39ff9e,emissive:0x1fa066})); base.position.set(cx(0),.7,cz(10)); scene.add(base);
+const portal=new THREE.Mesh(new THREE.TorusGeometry(.5,.07,8,24),new THREE.MeshBasicMaterial({color:0xff3d7a})); portal.position.set(cx(0),.5,cz(1)); portal.rotation.y=Math.PI/2; scene.add(portal);
+const sel=new THREE.Mesh(new THREE.BoxGeometry(.98,.08,.98),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35})); sel.visible=false; scene.add(sel);
+const rangeRing=new THREE.Mesh(new THREE.RingGeometry(.98,1,48),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.4,side:THREE.DoubleSide})); rangeRing.rotation.x=-Math.PI/2; rangeRing.position.y=.05; rangeRing.visible=false; scene.add(rangeRing);
+const enGeo={}; const geoOf=t=>enGeo[t]||(enGeo[t]=t==='boss'?new THREE.OctahedronGeometry(EN.boss.sz):t==='brute'?new THREE.BoxGeometry(EN.brute.sz*1.6,EN.brute.sz*1.6,EN.brute.sz*1.6):t==='flyer'?new THREE.ConeGeometry(EN.flyer.sz,.5,4):new THREE.SphereGeometry(EN.runner.sz,10,8));
+const barGeo=new THREE.PlaneGeometry(.6,.07), barBg=new THREE.MeshBasicMaterial({color:0x300814,side:THREE.DoubleSide}), barFg=new THREE.MeshBasicMaterial({color:0x39ff9e,side:THREE.DoubleSide});
+
+// ---------- état ----------
+let gold,lives,wave,phase='menu',enemies,towers,projs,beams,spawnQ,spawnT,speedMul=1,best=0,selCell=null,waveClearedAt=0;
+Arcade.loadBest('bastion3d').then(b=>{ if(b>best){ best=b; $('best').textContent=b; } });
+function hud(){ $('gold').textContent=gold; $('lives').textContent=lives; $('wave').textContent=wave; $('wmax').textContent=MAXW; const g=$('go'); g.disabled=phase!=='build'; g.textContent=phase==='wave'?'Vague '+wave+'…':(wave>=MAXW?'Terminé':'Vague '+(wave+1)+' ▶'); }
+function clearAll(){ for(const e of enemies||[]) scene.remove(e.mesh); for(const t of towers||[]) scene.remove(t.mesh); for(const p of projs||[]) scene.remove(p.mesh); for(const b of beams||[]) scene.remove(b.mesh); }
+function reset(){ clearAll(); gold=260; lives=20; wave=0; enemies=[]; towers=[]; projs=[]; beams=[]; spawnQ=[]; spawnT=0; selCell=null; phase='build'; closePanel(); hud(); }
+function waveList(n){
+  const s=[],add=(type,count,gap,t0)=>{ for(let i=0;i<count;i++) s.push({type,t:t0+i*gap}); };
+  add('runner',5+2*n,Math.max(.35,.7-n*.015),0);
+  if(n>=3) add('brute',Math.floor((n-1)/2),1.5,2);
+  if(n>=5) add('flyer',Math.floor(n/3)+1,1.0,4);
+  if(n%5===0) add('boss',1+Math.floor(n/10),3,6);
+  return s.sort((a,b)=>a.t-b.t);
+}
+function startWave(){ if(phase!=='build'||wave>=MAXW) return; wave++; phase='wave'; spawnQ=waveList(wave); spawnT=0; closePanel(); hud(); }
+function spawn(type){
+  const d=EN[type], s=1+.32*(wave-1);
+  const mat=new THREE.MeshLambertMaterial({color:d.col,emissive:d.col,emissiveIntensity:.45});
+  const mesh=new THREE.Mesh(geoOf(type),mat); const bar=new THREE.Group(); const bg=new THREE.Mesh(barGeo,barBg), fg=new THREE.Mesh(barGeo,barFg); fg.position.z=.001; bar.add(bg,fg); bar.position.y=.7; mesh.add(bar);
+  const e={type,hp:d.hp*s,max:d.hp*s,spd:d.spd,rw:d.rw,dmg:d.dmg,fly:!!d.fly,d:0,slow:0,mesh,bar,fg,pos:new THREE.Vector3()};
+  scene.add(mesh); enemies.push(e); place(e);
+}
+const fl=new THREE.Vector3(); const flyA=pathPts[0], flyB=pathPts[pathPts.length-1];
+function place(e){ if(e.fly){ e.pos.copy(flyA).lerp(flyB,Math.min(1,e.d/flyA.distanceTo(flyB))); e.pos.y=1.3; } else { posAt(e.d,e.pos); e.pos.y=.35; } e.mesh.position.copy(e.pos); }
+function build(i,j,type){
+  const T=TT[type]; if(gold<T.cost||pathCell.has(i+','+j)||towers.some(t=>t.i===i&&t.j===j)) return false;
+  gold-=T.cost; const g=new THREE.Group();
+  const b=new THREE.Mesh(new THREE.CylinderGeometry(.3,.38,.25,10),new THREE.MeshLambertMaterial({color:0x1a2447})); b.position.y=.12;
+  const h=new THREE.Mesh(type==='rail'?new THREE.CylinderGeometry(.06,.1,.9,8):type==='mortier'?new THREE.CylinderGeometry(.2,.28,.4,8):type==='glacier'?new THREE.OctahedronGeometry(.28):new THREE.SphereGeometry(.24,10,8),new THREE.MeshLambertMaterial({color:T.col,emissive:T.col,emissiveIntensity:.5}));
+  h.position.y=type==='rail'?.6:.5; g.add(b,h); g.position.set(cx(i),0,cz(j)); scene.add(g);
+  towers.push({i,j,type,lvl:1,cd:0,mesh:g,head:h,spent:T.cost,dmg:T.dmg,range:T.range}); hud(); return true;
+}
+const upCost=t=>Math.floor(TT[t.type].cost*.75*t.lvl);
+function upgrade(t){ if(t.lvl>=3||gold<upCost(t)) return false; gold-=upCost(t); t.spent+=upCost(t); t.lvl++; t.dmg*=1.6; t.range+=.3; t.head.scale.setScalar(1+.18*(t.lvl-1)); hud(); return true; }
+function sell(t){ gold+=Math.floor(t.spent*.6); scene.remove(t.mesh); towers.splice(towers.indexOf(t),1); hud(); }
+function damage(e,dmg){ e.hp-=dmg; }
+function beam(a,b,col){ const geo=new THREE.BufferGeometry().setFromPoints([a.clone().setY(a.y+.6),b]); const m=new THREE.Line(geo,new THREE.LineBasicMaterial({color:col,transparent:true})); scene.add(m); beams.push({mesh:m,l:.12}); }
+function step(dt){
+  if(phase!=='wave') return;
+  spawnT+=dt; while(spawnQ.length&&spawnQ[0].t<=spawnT) spawn(spawnQ.shift().type);
+  for(let k=enemies.length-1;k>=0;k--){
+    const e=enemies[k]; e.slow=Math.max(0,e.slow-dt); const sp=e.spd*(e.slow>0?.5:1);
+    e.d+=sp*dt; const L=e.fly?flyA.distanceTo(flyB):PLEN;
+    if(e.d>=L){ lives-=e.dmg; scene.remove(e.mesh); enemies.splice(k,1); if(lives<=0){ lives=0; hud(); return finish(false); } continue; }
+    place(e);
+  }
+  for(const t of towers){
+    t.cd-=dt; if(t.cd>0) continue; const T=TT[t.type]; const tp=t.mesh.position; let tg=null,bd=-1;
+    for(const e of enemies){ if(T.ground&&e.fly) continue; const dd=Math.hypot(e.pos.x-tp.x,e.pos.z-tp.z); if(dd<=t.range&&e.d>bd){ bd=e.d; tg=e; } } // le plus avancé
+    if(!tg) continue; t.cd=T.rate;
+    if(T.splash){ projs.push({mesh:new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshBasicMaterial({color:T.col})),from:tp.clone().setY(.7),to:tg.pos.clone().setY(.2),t:0,dur:.55,dmg:t.dmg,r:T.splash}); scene.add(projs[projs.length-1].mesh); }
+    else { damage(tg,t.dmg); if(T.slow) tg.slow=1.5; beam(tp,tg.pos,T.col); }
+  }
+  for(let k=projs.length-1;k>=0;k--){ const p=projs[k]; p.t+=dt; const u=Math.min(1,p.t/p.dur); p.mesh.position.lerpVectors(p.from,p.to,u); p.mesh.position.y+=Math.sin(u*Math.PI)*1.2;
+    if(u>=1){ for(const e of enemies){ if(!e.fly&&Math.hypot(e.pos.x-p.to.x,e.pos.z-p.to.z)<=p.r) damage(e,p.dmg); } scene.remove(p.mesh); projs.splice(k,1); const ring=new THREE.Mesh(new THREE.RingGeometry(.1,p.r,24),new THREE.MeshBasicMaterial({color:0xffb14e,transparent:true,opacity:.6,side:THREE.DoubleSide})); ring.rotation.x=-Math.PI/2; ring.position.set(p.to.x,.1,p.to.z); scene.add(ring); beams.push({mesh:ring,l:.2}); } }
+  for(let k=enemies.length-1;k>=0;k--){ const e=enemies[k]; if(e.hp<=0){ gold+=e.rw; scene.remove(e.mesh); enemies.splice(k,1); hud(); } else { e.fg.scale.x=Math.max(.01,e.hp/e.max); e.fg.position.x=-.3*(1-e.fg.scale.x); } }
+  if(!spawnQ.length&&!enemies.length){ phase='build'; gold+=25+wave*5; if(window.Arcade)Arcade.report('bastion3d',wave); if(wave>best){ best=wave; $('best').textContent=best; } if(wave>=MAXW) return finish(true); hud(); }
+}
+function finish(win){
+  phase='over';
+  $('ovT').textContent=win?'Victoire !':'Cristal détruit'; $('ovS').innerHTML=win?'Tu as repoussé les '+MAXW+' vagues avec '+lives+' vie(s) restante(s).':'Tu as tenu jusqu\'à la vague <b>'+wave+'</b> sur '+MAXW+'.';
+  $('play').textContent='Rejouer ↻'; $('ov').classList.remove('hide'); closePanel(); hud();
+}
+// ---------- interface ----------
+const panel=$('panel'),pr=$('pr'),pt=$('pt');
+function closePanel(){ panel.style.display='none'; sel.visible=false; rangeRing.visible=false; selCell=null; }
+function openPanel(i,j){
+  selCell=[i,j]; sel.position.set(cx(i),.04,cz(j)); sel.visible=true; pr.innerHTML=''; const t=towers.find(x=>x.i===i&&x.j===j);
+  const btn=(txt,sub,fn,dis)=>{ const b=document.createElement('button'); b.className='tw'; b.innerHTML=txt+'<span>'+sub+'</span>'; b.disabled=!!dis; b.onclick=()=>{ fn(); }; pr.appendChild(b); };
+  if(!t){ pt.textContent='Bâtir une tour'; rangeRing.visible=false;
+    for(const k in TT){ const T=TT[k]; btn(T.nm,T.cost+' 💰 · '+T.ds,()=>{ if(build(i,j,k)) openPanel(i,j); },gold<T.cost); } }
+  else { const T=TT[t.type]; pt.textContent=T.nm+' niv. '+t.lvl+' · dégâts '+Math.round(t.dmg)+' · portée '+t.range.toFixed(1); rangeRing.scale.setScalar(t.range); rangeRing.position.set(cx(i),.05,cz(j)); rangeRing.visible=true;
+    btn('Améliorer',t.lvl>=3?'niveau max':upCost(t)+' 💰',()=>{ if(upgrade(t)) openPanel(i,j); },t.lvl>=3||gold<upCost(t));
+    btn('Vendre','+'+Math.floor(t.spent*.6)+' 💰',()=>{ sell(t); closePanel(); }); }
+  const x=document.createElement('button'); x.className='sec'; x.textContent='✕'; x.onclick=closePanel; pr.appendChild(x); panel.style.display='block';
+}
+const ray=new THREE.Raycaster(), plane=new THREE.Plane(new THREE.Vector3(0,1,0),0), hit=new THREE.Vector3(), ndc=new THREE.Vector2();
+function pick(cx0,cy0){ ndc.set(cx0/innerWidth*2-1,-(cy0/innerHeight)*2+1); ray.setFromCamera(ndc,camera); if(!ray.ray.intersectPlane(plane,hit)) return; const i=Math.round(hit.x+HALF), j=Math.round(hit.z+HALF); if(i<0||j<0||i>=N||j>=N||pathCell.has(i+','+j)){ closePanel(); return; } if(phase==='menu'||phase==='over') return; openPanel(i,j); }
+let drag=null; const cvs=$('gl'), pts=new Map(); let pinch0=0;
+cvs.addEventListener('pointerdown',e=>{ cvs.setPointerCapture(e.pointerId); pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); if(pts.size===1) drag={x:e.clientX,y:e.clientY,t:performance.now(),moved:0}; if(pts.size===2){ const [a,b]=[...pts.values()]; pinch0=Math.hypot(a.x-b.x,a.y-b.y); drag=null; } });
+cvs.addEventListener('pointermove',e=>{ const p=pts.get(e.pointerId); if(!p) return; const dx=e.clientX-p.x, dy=e.clientY-p.y; p.x=e.clientX; p.y=e.clientY;
+  if(pts.size===2){ const [a,b]=[...pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y); rad=Math.max(9,Math.min(26,rad*pinch0/d)); pinch0=d; placeCam(); return; }
+  if(drag){ drag.moved+=Math.abs(dx)+Math.abs(dy); if(drag.moved>8){ theta-=dx*.008; phi=Math.max(.45,Math.min(1.35,phi-dy*.005)); placeCam(); } } });
+const up=e=>{ pts.delete(e.pointerId); if(drag&&drag.moved<=8&&performance.now()-drag.t<500&&e.type==='pointerup') pick(e.clientX,e.clientY); drag=null; };
+cvs.addEventListener('pointerup',up); cvs.addEventListener('pointercancel',up);
+cvs.addEventListener('wheel',e=>{ e.preventDefault(); rad=Math.max(9,Math.min(26,rad+e.deltaY*.01)); placeCam(); },{passive:false});
+$('rl').onclick=()=>{ theta-=.4; placeCam(); }; $('rr').onclick=()=>{ theta+=.4; placeCam(); }; $('zi').onclick=()=>{ rad=Math.max(9,rad-2); placeCam(); }; $('zo').onclick=()=>{ rad=Math.min(26,rad+2); placeCam(); };
+addEventListener('keydown',e=>{ if(e.key==='ArrowLeft'){ theta-=.15; placeCam(); } if(e.key==='ArrowRight'){ theta+=.15; placeCam(); } if(e.key===' '){ e.preventDefault(); startWave(); } });
+$('go').onclick=startWave; $('spd').onclick=()=>{ speedMul=speedMul===1?2:speedMul===2?3:1; $('spd').textContent='x'+speedMul; };
+$('play').onclick=()=>{ reset(); $('ov').classList.add('hide'); };
+let last=performance.now();
+function frame(now){ const dt=Math.min(.05,(now-last)/1000); last=now;
+  if(phase==='wave') for(let s=0;s<speedMul;s++) step(dt);
+  for(let k=beams.length-1;k>=0;k--){ const b=beams[k]; b.l-=dt; if(b.mesh.material) b.mesh.material.opacity=Math.max(0,b.l*6); if(b.l<=0){ scene.remove(b.mesh); beams.splice(k,1); } }
+  base.rotation.y+=dt; base.position.y=.7+Math.sin(now/400)*.06; portal.rotation.z+=dt*2;
+  for(const e of enemies){ e.bar.quaternion.copy(camera.quaternion); }
+  renderer.render(scene,camera); requestAnimationFrame(frame); }
+enemies=[]; towers=[]; projs=[]; beams=[]; gold=0; lives=0; wave=0; hud();
+requestAnimationFrame(frame);
+Arcade.onHide(()=>{ speedMul=1; $('spd').textContent='x1'; });
+</script>
+</body>
+</html>

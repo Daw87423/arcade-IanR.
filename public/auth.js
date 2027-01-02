@@ -231,7 +231,10 @@
     ["echecs",["echecs"],"\u265f\ufe0f","Néon Échecs","Gagner {n} partie(s)",[1, 3, 10, 25],["Échec et mat", "Tacticien", "Maître des cases", "Grand maître"],15],
     ["bataille-navale",["bataille-navale"],"\ud83d\udea2","Bataille Navale","Gagner {n} partie(s)",[1, 5, 15, 30],["Touché !", "Capitaine", "Amiral", "Terreur des mers"],15],
     ["echo",["echo"],"\ud83d\udd14","Néon Écho","Atteindre le niveau {n}",[3, 7, 12, 20],["Premier écho", "Oreille fine", "Voix de la caverne", "Maître des échos"],15],
-    ["labyrinthe",["labyrinthe"],"\ud83c\udf00","Labyrinthe 3D","Atteindre {n} points",[500, 2000, 5000, 12000],["Premiers pas", "Sans se perdre", "Chasseur de trésors", "Maître du dédale"],15]
+    ["labyrinthe",["labyrinthe"],"\ud83c\udf00","Labyrinthe 3D","Atteindre {n} points",[500, 2000, 5000, 12000],["Premiers pas", "Sans se perdre", "Chasseur de trésors", "Maître du dédale"],15],
+    ["rythme", ["rythme"], "🎶", "Néon Rythme", "Atteindre {n} points", [5000, 20000, 60000, 120000], ["Premier tempo", "Métronome", "Virtuose", "Maître du groove"], 15],
+    ["sprint", ["sprint"], "🚀", "Néon Sprint", "Atteindre {n} points", [500, 1500, 3500, 7000], ["Décollage", "Esquive fine", "Pilote d’élite", "Comète"], 15],
+    ["bastion3d", ["bastion3d"], "🏰", "Néon Bastion 3D", "Repousser {n} vagues", [3, 8, 15, 20], ["Garde du cristal", "Stratège 3D", "Gardien des tours", "Bastion imprenable"], 10]
   ];
   const fmtN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   const perGameAch = (sc, pl) => GAME_ACH.map(([id, ks, ic, nm, tp, th, names, plays]) => {
@@ -258,6 +261,8 @@
     const all = base.concat(perGameAch(sc, pl));
     const wkn = (c.weekly && c.weekly.count) || 0;
     all.push(['Défi de la semaine', [['🏅', 'Semaine bouclée', 'Réussir un défi de la semaine', wkn, 1], ['📅', 'Un mois de défis', 'Réussir 4 défis de la semaine', wkn, 4], ['🏆', 'Trimestre d’or', 'Réussir 12 défis de la semaine', wkn, 12]]]);
+    const ON = ['morpion_online', 'puissance4_online', 'echecs_online', 'bataille-navale_online'], onW = ON.reduce((n, k) => n + (+sc[k] || 0), 0), onG = ON.filter(k => (+sc[k] || 0) > 0).length;
+    all.push(['Multijoueur en ligne', [['⚔️', 'Premier duel', 'Gagner une partie en ligne', onW, 1], ['🤺', 'Duelliste', 'Gagner 10 parties en ligne', onW, 10], ['🏅', 'Champion en ligne', 'Gagner 30 parties en ligne', onW, 30], ['🎯', 'Touche-à-tout en ligne', 'Gagner en ligne à Morpion, Puissance 4, Échecs et Bataille navale', onG, 4]]]);
     all.push(['Modes difficiles 🔥', [
       ['🔥', 'Peau de serpent', 'Snake difficile : 10 points', sc.snake_hard || 0, 10], ['🐉', 'Reptile de feu', 'Snake difficile : 25 points', sc.snake_hard || 0, 25],
       ['🏗️', 'Tour bancale', 'Stack difficile : 8 étages', sc.stack_hard || 0, 8], ['🤹', 'Équilibriste', 'Stack difficile : 20 étages', sc.stack_hard || 0, 20],

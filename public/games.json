@@ -96,6 +96,10 @@
     {
      "k": "morpion",
      "l": "victoires"
+    },
+    {
+     "k": "morpion_online",
+     "l": "victoires en ligne"
     }
    ]
   },
@@ -166,6 +170,10 @@
     {
      "k": "p4_hard",
      "l": "Difficile"
+    },
+    {
+     "k": "puissance4_online",
+     "l": "victoires en ligne"
     }
    ]
   },
@@ -410,6 +418,10 @@
     {
      "k": "echecs",
      "l": "victoires"
+    },
+    {
+     "k": "echecs_online",
+     "l": "victoires en ligne"
     }
    ]
   },
@@ -427,6 +439,10 @@
     {
      "k": "bataille-navale",
      "l": "victoires"
+    },
+    {
+     "k": "bataille-navale_online",
+     "l": "victoires en ligne"
     }
    ]
   },
@@ -463,6 +479,61 @@
     }
    ],
    "added": "2026-12-22"
+  },
+  {
+   "id": "rythme",
+   "name": "Néon Rythme",
+   "desc": "4 pistes, musiques électro générées ou ta propre musique : frappe les notes en rythme.",
+   "cls": "",
+   "color": "#ff3df0",
+   "icon": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 34 34\" fill=\"none\">\n            <rect x=\"4\" y=\"5\" width=\"5\" height=\"6\" rx=\"1.6\" fill=\"#ff3df0\"/>\n            <rect x=\"11\" y=\"12\" width=\"5\" height=\"6\" rx=\"1.6\" fill=\"#23e7ff\"/>\n            <rect x=\"18\" y=\"3\" width=\"5\" height=\"6\" rx=\"1.6\" fill=\"#39ff9e\"/>\n            <rect x=\"25\" y=\"17\" width=\"5\" height=\"6\" rx=\"1.6\" fill=\"#ffe21a\"/>\n            <rect x=\"3\" y=\"27\" width=\"28\" height=\"3\" rx=\"1.5\" fill=\"#fff\" fill-opacity=\".8\"/>\n            </svg>",
+   "cat": [
+    "action"
+   ],
+   "scores": [
+    {
+     "k": "rythme",
+     "l": "score"
+    },
+    {
+     "k": "rythme_perso",
+     "l": "Ma musique"
+    }
+   ]
+  },
+  {
+   "id": "sprint",
+   "name": "Néon Sprint",
+   "desc": "Fonce vers le haut : esquive les murs, ramasse les orbes, dash au bon moment.",
+   "cls": "",
+   "color": "#23e7ff",
+   "icon": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 34 34\" fill=\"none\">\n            <rect x=\"3\" y=\"6\" width=\"9\" height=\"5\" rx=\"1.4\" fill=\"#ff3d7a\"/>\n            <rect x=\"22\" y=\"6\" width=\"9\" height=\"5\" rx=\"1.4\" fill=\"#ff3d7a\"/>\n            <circle cx=\"17\" cy=\"15\" r=\"2.4\" fill=\"#ffe21a\"/>\n            <path d=\"M17 20 L22 31 L17 28 L12 31 Z\" fill=\"#23e7ff\"/>\n            </svg>",
+   "cat": [
+    "action"
+   ],
+   "scores": [
+    {
+     "k": "sprint",
+     "l": "score"
+    }
+   ]
+  },
+  {
+   "id": "bastion3d",
+   "name": "Néon Bastion 3D",
+   "desc": "Tower defense en 3D : 4 tours à améliorer, ennemis volants, boss, 20 vagues. Fais tourner la vue du doigt.",
+   "cls": "",
+   "color": "#39ff9e",
+   "icon": "<svg width=\"34\" height=\"34\" viewBox=\"0 0 34 34\" fill=\"none\">\n            <path d=\"M17 3 L30 10 L17 17 L4 10 Z\" fill=\"#39ff9e\" fill-opacity=\".85\"/>\n            <path d=\"M4 10 L17 17 L17 31 L4 24 Z\" fill=\"#23e7ff\" fill-opacity=\".6\"/>\n            <path d=\"M30 10 L17 17 L17 31 L30 24 Z\" fill=\"#ff3df0\" fill-opacity=\".55\"/>\n            </svg>",
+   "cat": [
+    "reflexion"
+   ],
+   "scores": [
+    {
+     "k": "bastion3d",
+     "l": "vagues repoussées"
+    }
+   ]
   }
  ]
 }

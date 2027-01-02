@@ -349,6 +349,7 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
     <div id="recentBox" style="display:none"><div class="sec-h">Repris récemment</div><div class="recent" id="recentRow"></div></div>
     <div id="dailyCard" class="daily" style="display:none"></div>
     <div id="weeklyCard" class="daily" style="display:none"></div>
+    <a class="daily" href="multi.html" style="display:flex;text-decoration:none;color:inherit"><div style="flex:1;min-width:0"><b>🌐 Parties en ligne</b>Morpion, Puissance 4, Échecs, Bataille navale : défie un ami avec un code</div><span class="go" style="margin-left:auto;white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700">Jouer ▶</span></a>
     <input type="search" id="searchBox" placeholder="🔍 Rechercher un jeu…" autocomplete="off" aria-label="Rechercher un jeu">
     <select id="sortBox" aria-label="Trier les jeux" style="background:var(--deep);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:8px 12px;font:inherit;font-size:13px;margin:0 0 8px"><option value="def">Tri : par défaut</option><option value="az">Tri : A → Z</option><option value="played">Tri : les plus joués</option><option value="rec">Tri : mes meilleurs records</option></select>
     <div class="toolbar" id="chips">
@@ -792,9 +793,54 @@ textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,255,158,.
         <button type="button" class="fav" data-fav="labyrinthe" aria-label="Mettre en favori">&#9734;</button>
         <div class="go">&rarr;</div>
       </a>
+
+      <a class="tile" href="rythme.html" data-id="rythme" data-cat="action" style="--c:#ff3df0">
+        <div class="ic">
+          <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+            <rect x="4" y="5" width="5" height="6" rx="1.6" fill="#ff3df0"/>
+            <rect x="11" y="12" width="5" height="6" rx="1.6" fill="#23e7ff"/>
+            <rect x="18" y="3" width="5" height="6" rx="1.6" fill="#39ff9e"/>
+            <rect x="25" y="17" width="5" height="6" rx="1.6" fill="#ffe21a"/>
+            <rect x="3" y="27" width="28" height="3" rx="1.5" fill="#fff" fill-opacity=".8"/>
+            </svg>
+        </div>
+        <div class="tx"><div class="nm">Néon Rythme</div>
+          <div class="ds">4 pistes, musiques électro générées ou ta propre musique : frappe les notes en rythme.</div></div>
+        <button type="button" class="fav" data-fav="rythme" aria-label="Mettre en favori">&#9734;</button>
+        <div class="go">&rarr;</div>
+      </a>
+
+      <a class="tile" href="sprint.html" data-id="sprint" data-cat="action" style="--c:#23e7ff">
+        <div class="ic">
+          <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+            <rect x="3" y="6" width="9" height="5" rx="1.4" fill="#ff3d7a"/>
+            <rect x="22" y="6" width="9" height="5" rx="1.4" fill="#ff3d7a"/>
+            <circle cx="17" cy="15" r="2.4" fill="#ffe21a"/>
+            <path d="M17 20 L22 31 L17 28 L12 31 Z" fill="#23e7ff"/>
+            </svg>
+        </div>
+        <div class="tx"><div class="nm">Néon Sprint</div>
+          <div class="ds">Fonce vers le haut : esquive les murs, ramasse les orbes, dash au bon moment.</div></div>
+        <button type="button" class="fav" data-fav="sprint" aria-label="Mettre en favori">&#9734;</button>
+        <div class="go">&rarr;</div>
+      </a>
+
+      <a class="tile" href="bastion3d.html" data-id="bastion3d" data-cat="reflexion" style="--c:#39ff9e">
+        <div class="ic">
+          <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+            <path d="M17 3 L30 10 L17 17 L4 10 Z" fill="#39ff9e" fill-opacity=".85"/>
+            <path d="M4 10 L17 17 L17 31 L4 24 Z" fill="#23e7ff" fill-opacity=".6"/>
+            <path d="M30 10 L17 17 L17 31 L30 24 Z" fill="#ff3df0" fill-opacity=".55"/>
+            </svg>
+        </div>
+        <div class="tx"><div class="nm">Néon Bastion 3D</div>
+          <div class="ds">Tower defense en 3D : 4 tours à améliorer, ennemis volants, boss, 20 vagues. Fais tourner la vue du doigt.</div></div>
+        <button type="button" class="fav" data-fav="bastion3d" aria-label="Mettre en favori">&#9734;</button>
+        <div class="go">&rarr;</div>
+      </a>
       <!-- GAMES:END -->
     </div>
-    <footer><!--COUNT-->28<!--/COUNT--> jeux · 1 adresse · jouable partout</footer>
+    <footer><!--COUNT-->31<!--/COUNT--> jeux · 1 adresse · jouable partout</footer>
   </div>
 
   <!-- TABLEAU DE BORD ADMINISTRATEUR -->
